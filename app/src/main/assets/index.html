@@ -249,8 +249,8 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
   </div>
 
   <!-- ─── Mini-map: xem vị trí hiện tại + chạm để đặt công trình từ xa ─── -->
-  <div id="minimap-wrap" style="position:fixed;top:72px;right:6px;z-index:16;pointer-events:auto;text-align:center;transform:scale(0.82);transform-origin:top right;">
-    <canvas id="minimap" width="96" height="68" style="width:136px;height:96px;display:block;background:#0a1628;border:2px solid #0a1424;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,0.55);image-rendering:pixelated;cursor:pointer;"></canvas>
+  <div id="minimap-wrap" style="position:fixed;top:72px;right:6px;z-index:16;pointer-events:auto;text-align:center;transform:scale(0.72);transform-origin:top right;">
+    <canvas id="minimap" width="96" height="68" style="width:112px;height:79px;display:block;background:#071224;border:2px solid #6ec8d8;border-radius:9px;box-shadow:0 0 0 2px #12304c,0 3px 12px rgba(0,0,0,0.65);image-rendering:pixelated;cursor:pointer;"></canvas>
     <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:2px;">
       <div id="minimap-pos" style="font-size:8px;color:#f0c060;background:rgba(0,0,0,0.65);border-radius:4px;padding:1px 5px;">📍 --,--</div>
       <button onclick="window.openMinimapZoom && window.openMinimapZoom()" title="Phóng to minimap để đặt công trình chính xác" style="font-size:11px;line-height:1;background:#1c2e4e;border:1px solid #3a5a8a;color:#fff;border-radius:4px;padding:2px 5px;cursor:pointer;">🔎</button>
@@ -3062,6 +3062,8 @@ window.useHealItem = window.quickHeal;
 
 k.scene("game", ()=>{
   setGameHUDVisible(true);
+  autoFarmEnabled=false; autoFarmState='idle'; autoFarmTarget=null; autoFarmPath=[]; autoFarmPathIndex=0; autoFarmCooldown=0;
+  document.getElementById('btn-autofarm')?.classList.remove('on');
   { const ov = document.getElementById("fps-overlay"); if(ov) ov.style.display = "none"; }
 
 function digToFarm(tx,ty){
@@ -3334,13 +3336,21 @@ console.log("🎮 Đang khởi tạo...");
   const mmStatic = document.createElement("canvas");
   mmStatic.width = COLS; mmStatic.height = ROWS;
   const mmStaticCtx = mmStatic.getContext("2d");
+  function ensureExploredMap(){
+    if(!Array.isArray(idata.explored)||idata.explored.length!==ROWS||!Array.isArray(idata.explored[0])||idata.explored[0].length!==COLS){idata.explored=Array.from({length:ROWS},()=>Array(COLS).fill(false));const sx=Math.floor(COLS/2),sy=Math.floor(ROWS/2);for(let y=sy-5;y<=sy+5;y++)for(let x=sx-5;x<=sx+5;x++)if(x>=0&&x<COLS&&y>=0&&y<ROWS)idata.explored[y][x]=true;}
+    return idata.explored;
+  }
+  function revealExploredAround(tx,ty,radius=5){const seen=ensureExploredMap();let changed=false;for(let y=ty-radius;y<=ty+radius;y++)for(let x=tx-radius;x<=tx+radius;x++){if(x<0||x>=COLS||y<0||y>=ROWS||Math.hypot(x-tx,y-ty)>radius+0.35)continue;if(!seen[y][x]){seen[y][x]=true;changed=true;}}return changed;}
   function drawMinimapStatic(){
     if(!mmStaticCtx) return;
+    const seen=ensureExploredMap();
     for(let ty=0; ty<ROWS; ty++){
       for(let tx=0; tx<COLS; tx++){
         const t = getTile(ty, tx, map);
+        if(!seen[ty][tx]){mmStaticCtx.fillStyle="#071224";mmStaticCtx.fillRect(tx,ty,1,1);continue;}
         mmStaticCtx.fillStyle = MINIMAP_COLORS[t] || "#22304a";
         mmStaticCtx.fillRect(tx, ty, 1, 1);
+        if(t===3||t===9){mmStaticCtx.fillStyle="rgba(100,220,235,.45)";mmStaticCtx.fillRect(tx,ty,1,1);}
       }
     }
   }
@@ -3348,6 +3358,9 @@ console.log("🎮 Đang khởi tạo...");
   let mmLastRebuild = Date.now();
   function refreshMinimap(){
     if(!mmCtx) return;
+    let exploredChanged=false;
+    if(playerObj&&playerObj.pos) exploredChanged=revealExploredAround(Math.floor(playerObj.pos.x/TILE),Math.floor(playerObj.pos.y/TILE),5);
+    if(exploredChanged){drawMinimapStatic();mmLastRebuild=Date.now();}
     // Vẽ lại nền tĩnh mỗi ~2 giây (đủ để phản ánh khai thác/xây dựng làm đổi tile, không tốn hiệu năng mỗi khung hình)
     if(Date.now() - mmLastRebuild > 2000){ drawMinimapStatic(); mmLastRebuild = Date.now(); }
     mmCtx.clearRect(0,0,COLS,ROWS);
@@ -3356,7 +3369,7 @@ console.log("🎮 Đang khởi tạo...");
     if(playerObj&&playerObj.pos){
       const ptx=Math.floor(playerObj.pos.x/TILE),pty=Math.floor(playerObj.pos.y/TILE),scan=8;
       for(let dy=-scan;dy<=scan;dy++)for(let dx=-scan;dx<=scan;dx++){
-        const tx=ptx+dx,ty=pty+dy;if(tx<0||tx>=COLS||ty<0||ty>=ROWS)continue;
+        const tx=ptx+dx,ty=pty+dy;if(tx<0||tx>=COLS||ty<0||ty>=ROWS||!idata.explored?.[ty]?.[tx])continue;
         const t=getTile(ty,tx,map);let color=null;
         if(t===4||t===11||t===15)color="#39a852";else if(t===2||t===5)color="#d0d0d0";else if(t===6||t===8||t===13)color="#c7e34b";else if(t===14)color="#a66b3f";
         if(color){mmCtx.fillStyle=color;mmCtx.fillRect(tx,ty,1,1);}
@@ -3365,6 +3378,7 @@ console.log("🎮 Đang khởi tạo...");
     }
     // Chấm công trình đã xây (tháp phòng thủ/súng nổi bật màu đỏ, còn lại màu vàng nhạt)
     for(const b of idata.buildings){
+      if(!idata.explored?.[b.tileY]?.[b.tileX]) continue;
       mmCtx.fillStyle = (b.type === "defense_tower") ? "#ff4444" : "#ffe066";
       mmCtx.fillRect(b.tileX, b.tileY, 1, 1);
     }
@@ -3427,13 +3441,14 @@ console.log("🎮 Đang khởi tạo...");
         const wtx=startTx+tx, wty=startTy+ty;
         const outOfBounds = wtx<0||wtx>=COLS||wty<0||wty>=ROWS;
         const t = outOfBounds ? -1 : getTile(wty, wtx, map);
-        ctx.fillStyle = outOfBounds ? "#0a1424" : (MINIMAP_COLORS[t] || "#22304a");
+        const hidden=!outOfBounds&&!idata.explored?.[wty]?.[wtx];
+        ctx.fillStyle = outOfBounds||hidden ? "#071224" : (MINIMAP_COLORS[t] || "#22304a");
         ctx.fillRect(tx*ZOOM_PX, ty*ZOOM_PX, ZOOM_PX-1, ZOOM_PX-1); // để hở 1px tạo lưới ô rõ ràng
       }
     }
     for(const b of idata.buildings){
       const lx = b.tileX-startTx, ly = b.tileY-startTy;
-      if(lx>=0 && lx<ZOOM_TILES_W && ly>=0 && ly<ZOOM_TILES_H){
+      if(lx>=0 && lx<ZOOM_TILES_W && ly>=0 && ly<ZOOM_TILES_H && idata.explored?.[b.tileY]?.[b.tileX]){
         ctx.fillStyle = (b.type === "defense_tower") ? "#ff4444" : "#ffe066";
         ctx.fillRect(lx*ZOOM_PX+2, ly*ZOOM_PX+2, ZOOM_PX-4, ZOOM_PX-4);
       }
