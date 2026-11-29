@@ -854,11 +854,24 @@ const CRAFT_RECIPES = [
 const BUILDINGS = {
   brick_floor:{name:"Nền Gạch",icon:"🧱",costs:{w:1,s:2}, desc:"Lát nền gạch trực tiếp (1🪵+2🪨)", isFloor:true},
   wall_floor:  {name:"Tường Rào",icon:"🪵",costs:{w:3,s:1}, desc:"Xây tường chặn quái trực tiếp (3🪵+1🪨)", isFloor:true, tileId:17},
+  main_house:{name:"Nhà Chính",icon:"🏡",costs:{w:30,s:20},desc:"Điểm hồi sinh và hồi đầy HP/đói"},
   defense_tower:{name:"Tháp Phòng Thủ",icon:"🗼",costs:{w:15,s:20}, desc:"Tự bắn quái trong bán kính 3 ô"},
   shelter:{name:"Nhà Tạm",icon:"🏠",costs:{w:5,s:0}, desc:"Hồi phục HP"},
   campfire:{name:"Lửa Trại",icon:"🔥",costs:{w:3,s:0}, desc:"Xua đuổi quái yếu"},
+  bonfire:{name:"Lửa Trại Lớn",icon:"🔥",costs:{w:12,s:4},desc:"Hồi HP và đói cho cả đội"},
   woodcutter:{name:"Xưởng Gỗ",icon:"🪵",costs:{w:10,s:0}, desc:"+1 gỗ mỗi lần"},
   mine:{name:"Mỏ Đá",icon:"⛏️",costs:{w:0,s:15}, desc:"+1 đá mỗi lần"},
+  storage:{name:"Kho Chứa",icon:"🧰",costs:{w:25,s:10},desc:"Tăng sức chứa tài nguyên"},
+  workshop:{name:"Xưởng Chế Tạo",icon:"🔧",costs:{w:18,s:18},desc:"Giảm chi phí chế tạo"},
+  greenhouse:{name:"Nhà Kính",icon:"🌱",costs:{w:20,s:12},desc:"Cây trồng lớn nhanh hơn 35%"},
+  well:{name:"Giếng Nước",icon:"🪣",costs:{w:8,s:12},desc:"Lấy nước và hồi đói"},
+  pebble_house:{name:"Nhà Pebble",icon:"🐾",costs:{w:22,s:12},desc:"Huấn luyện đội Pebble"},
+  animal_pen:{name:"Chuồng Sinh Vật",icon:"🐾",costs:{w:20,s:8},desc:"Nuôi sinh vật, nhận thức ăn"},
+  laboratory:{name:"Phòng Thí Nghiệm",icon:"🧪",costs:{w:15,s:25},desc:"Nghiên cứu để nhận kinh nghiệm"},
+  watchtower:{name:"Tháp Canh",icon:"🔭",costs:{w:18,s:15},desc:"Mở rộng tầm phát hiện"},
+  expedition_post:{name:"Trạm Thám Hiểm",icon:"🗺️",costs:{w:12,s:15},desc:"Mở bản đồ và tuyến khám phá"},
+  coconut_garden:{name:"Vườn Dừa",icon:"🌴",costs:{w:14,s:6},desc:"Tăng cơ hội dừa và gỗ"},
+  residence:{name:"Khu Dân Cư",icon:"🏘️",costs:{w:35,s:25},desc:"Tạo thêm thức ăn theo thời gian"},
   arena:{name:"Đấu Trường",icon:"⚔️",costs:{w:15,s:10}, desc:"Chiến sóng quái"},
   market:{name:"Chợ",icon:"🏪",costs:{w:20,s:10}, desc:"Trao đổi tài nguyên"},
   merchant_house:{name:"Nhà Buôn",icon:"🏛️",costs:{w:25,s:15}, desc:"Vòng quay may mắn!"},
@@ -1058,10 +1071,13 @@ function renderQuestList(){
 window.openQuestLog=function(){window.closeModals();ensureQuestState();renderQuestList();document.getElementById("modal-quests")?.classList.add("show");};
 function getIslandData(id) {
   if (!GS.islands[id]) GS.islands[id] = {buildings:[],map:null,enemies:[],enemyTimer:0,farmPlots:{},palmRegrowth:[],coconutDrops:[]};
+  if (!Array.isArray(GS.islands[id].buildings)) GS.islands[id].buildings=[];
+  if (!GS.islands[id].farmPlots) GS.islands[id].farmPlots={};
   if (!Array.isArray(GS.islands[id].palmRegrowth)) GS.islands[id].palmRegrowth=[];
   if (!Array.isArray(GS.islands[id].coconutDrops)) GS.islands[id].coconutDrops=[];
   return GS.islands[id];
 }
+function countBuilding(type,id=GS.currentIsland){return getIslandData(id).buildings.filter(b=>b.type===type).length;}
 
 // ─── Helper: get total equipment stats (uses PLAYER equipment) ───
 function getEquipStats(){
@@ -2330,10 +2346,23 @@ function interactWithBuilding(building){
   const bi=BUILDINGS[building.type]; if(!bi) return;
   const p=GS.player;
   switch(building.type){
-    case"shelter":{const heal=Math.floor(p.maxHp*0.3);if(p.hp<p.maxHp){p.hp=Math.min(p.maxHp,p.hp+heal);showToast(`🏠 Restored ${heal} HP!`);updateHUD();}else showToast("🏠 HP is full!",1000);break;}
-    case"campfire":showToast("🔥 Campfire crackles!");break;
-    case"woodcutter":p.woodBonus+=1;showToast("🪵 +1 wood per gather");break;
-    case"mine":p.stoneBonus+=1;showToast("⛏️ +1 stone per gather");break;
+    case"main_house":p.hp=p.maxHp;p.hunger=p.maxĐói;showToast("🏡 Nhà Chính: HP và đói đã hồi đầy!");updateHUD();break;
+    case"shelter":{const heal=Math.floor(p.maxHp*0.4);if(p.hp<p.maxHp){p.hp=Math.min(p.maxHp,p.hp+heal);showToast(`🏠 Hồi ${heal} HP!`);updateHUD();}else showToast("🏠 HP đã đầy!",1000);break;}
+    case"campfire":{const heal=Math.min(p.maxHp,p.hp+2)-p.hp;p.hp=Math.min(p.maxHp,p.hp+2);p.hunger=Math.min(p.maxĐói,(p.hunger||0)+3);showToast(`🔥 Lửa trại: +${heal} HP, +3 đói`);updateHUD();break;}
+    case"bonfire":{const heal=p.maxHp-p.hp;p.hp=p.maxHp;p.hunger=p.maxĐói;showToast(`🔥 Lửa Trại Lớn: +${heal} HP, hồi đầy đói!`);updateHUD();break;}
+    case"woodcutter":if(!building._claimed){p.woodBonus+=1;building._claimed=true;showToast("🪵 Xưởng Gỗ đã tăng sản lượng +1!");}else showToast("🪵 Xưởng Gỗ đang hoạt động.",1000);break;
+    case"mine":if(!building._claimed){p.stoneBonus+=1;building._claimed=true;showToast("⛏️ Mỏ Đá đã tăng sản lượng +1!");}else showToast("⛏️ Mỏ Đá đang hoạt động.",1000);break;
+    case"well":{const got=addInvItem("water",1);p.hunger=Math.min(p.maxĐói,(p.hunger||0)+10);showToast(got?"🪣 Lấy được nước và hồi +10 đói!":"🪣 Đã hồi +10 đói!");updateHUD();break;}
+    case"greenhouse":showToast("🌱 Nhà Kính: cây trong khu này lớn nhanh hơn 35%!");break;
+    case"storage":if(!building._claimed){building._claimed=true;GS.resourceCapacity=(GS.resourceCapacity||1000)+250;showToast("🧰 Kho Chứa: +250 sức chứa!");}else showToast("🧰 Kho Chứa đang đầy đủ.",1000);break;
+    case"workshop":if(!building._claimed){building._claimed=true;GS.craftingDiscount=Math.min(0.25,(GS.craftingDiscount||0)+0.1);showToast("🔧 Xưởng Chế Tạo: giảm 10% chi phí!");}else showToast("🔧 Xưởng Chế Tạo đang hoạt động.",1000);break;
+    case"pebble_house":if(!building._claimed){building._claimed=true;GS.pebbleBoost=(GS.pebbleBoost||0)+1;showToast("🐾 Nhà Pebble: đội Pebble được +1 sức mạnh!");}else showToast("🐾 Pebble đang được huấn luyện.",1000);break;
+    case"animal_pen":GS.resources.food+=2;showToast("🐾 Chuồng Sinh Vật cho thêm +2 thức ăn!");updateHUD();break;
+    case"laboratory":p.xp=(p.xp||0)+5;showToast("🧪 Nghiên cứu hoàn tất: +5 XP!");updateHUD();break;
+    case"watchtower":showToast("🔭 Tháp Canh: đã quét các vật thể gần đây.");if(typeof drawMinimapStatic==="function")drawMinimapStatic();break;
+    case"expedition_post":showToast("🗺️ Trạm Thám Hiểm: mở bản đồ khám phá.");if(typeof window.showMap==="function")window.showMap();break;
+    case"coconut_garden":GS.resources.food+=1;showToast("🌴 Vườn Dừa: thu hoạch được 1 trái dừa!");updateHUD();break;
+    case"residence":GS.resources.food+=1;showToast("🏘️ Khu Dân Cư tạo ra +1 thức ăn.");updateHUD();break;
     case"market":{
       if(GS.resources.food>=5){GS.resources.food-=5;GS.resources.gold+=3;showToast("🏪 Traded 5 food → 3 gold!");}
       else if(GS.resources.wood>=3){GS.resources.wood-=3;GS.resources.gold+=1;showToast("🏪 Traded 3 wood → 1 gold!");}
@@ -3283,6 +3312,21 @@ console.log("🎮 Đang khởi tạo...");
           }
           buildingObjs.push(k.add([k.rect(TILE-4,3),k.pos(bx+2,by+7),k.color(90,60,30),k.opacity(0.9),k.z(bz(45))]));
           buildingObjs.push(k.add([k.rect(TILE-4,3),k.pos(bx+2,by+TILE-11),k.color(90,60,30),k.opacity(0.9),k.z(bz(45))]));
+          break;
+        }
+        default:{
+          // Các công trình mới dùng một sprite hình học gọn, vẫn có vùng chạm.
+          const styles={
+            main_house:[96,142,74,225],bonfire:[190,76,28,255],storage:[86,106,130,255],
+            workshop:[74,116,150,255],greenhouse:[86,168,92,220],well:[92,132,158,255],
+            pebble_house:[126,84,156,255],animal_pen:[154,108,58,255],laboratory:[92,74,150,255],
+            watchtower:[94,94,104,255],expedition_post:[46,118,156,255],coconut_garden:[58,132,70,255],
+            residence:[154,94,58,255]
+          };
+          const s=styles[b.type]||[88,112,128,255];
+          buildingObjs.push(k.add([k.rect(TILE-6,TILE-10),k.pos(bx+3,by+TILE/2+3),k.color(s[0],s[1],s[2]),k.opacity(s[3]/255),k.z(bz(44)),k.area(),"building"]));
+          buildingObjs.push(k.add([k.rect(TILE-12,5),k.pos(bx+6,by+8),k.color(Math.min(255,s[0]+35),Math.min(255,s[1]+35),Math.min(255,s[2]+35)),k.opacity(.95),k.z(bz(45))]));
+          buildingObjs.push(k.add([k.rect(8,12),k.pos(bx+TILE/2-4,by+TILE/2+4),k.color(45,34,30),k.opacity(.9),k.z(bz(46))]));
           break;
         }
       }
@@ -4665,7 +4709,8 @@ console.log("🎮 Đang khởi tạo...");
   function computeCropStage(fp){
     if(!fp.planted) return -1;
     const elapsed=(Date.now()-fp.plantedAt)/1000;
-    const growTime = fp.growTime || 45;
+    const greenhouseBonus=countBuilding("greenhouse")>0?0.65:1;
+    const growTime = (fp.growTime || 45)*greenhouseBonus;
     const stageDur = fp.watered ? growTime*0.5/3 : growTime/3; // watered = 2x faster
     const s=Math.min(3,Math.floor(elapsed/stageDur));
     if(s!==fp.stage) fp.stage=s;
