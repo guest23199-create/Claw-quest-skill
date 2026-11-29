@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "project": "Claw Quest",
+  "created": "2026-11-29",
+  "roadmap": [
+    {
+      "id": "map-landscape",
+      "priority": 1,
+      "period": "2026-12",
+      "directory": "images/stages/2026-12-map",
+      "purpose": "Bản đồ, ô đất, biển, bờ biển, cây, đá, nhà và cảnh quan nông trại"
+    },
+    {
+      "id": "creatures",
+      "priority": 2,
+      "period": "2027-01",
+      "directory": "images/stages/2027-01-creatures",
+      "purpose": "Cá, mực, ếch, rùa, cá mập, cá voi và sinh vật trên đảo"
+    },
+    {
+      "id": "tools-items",
+      "priority": 3,
+      "period": "2027-02",
+      "directory": "images/stages/2027-02-tools",
+      "purpose": "Cần câu, súng, rìu, cuốc, xẻng, bẫy, móc câu và vật dụng"
+    }
+  ],
+  "sourceDirectories": ["images", "images/imported"],
+  "compatibility": {
+    "web": "index.html",
+    "offlineAndroid": "app/src/main/assets/index.html",
+    "keepOriginalPaths": true
+  }
+}
