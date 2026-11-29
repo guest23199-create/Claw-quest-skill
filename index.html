@@ -5678,7 +5678,7 @@ console.log("🎮 Đang khởi tạo...");
   // Edge blending: 1.5px semi-transparent line between different tile types.
   k.onDraw(() => {
     // ─── ISLAND BACKGROUND SPRITE (loaded from CDN, fallback to procedural) ───
-    try { k.drawSprite({ sprite: "bg_" + GS.currentIsland, pos: k.vec2(0, 0), width: WORLD_W, height: WORLD_H, z: -11 }); }
+    try { k.drawSprite({ sprite: "bg_" + GS.currentIsland, pos: k.vec2(0, 0), width: WORLD_W, height: WORLD_H, z: -9.5, opacity: 0.34 }); }
     catch(e) { /* sprite not loaded, fall through to procedural */ }
     // ─── PROCEDURAL SCENERY BACKGROUND ──────────────────────
     // Draw sky gradient, water, land features (uses k.onDraw immediate mode)
@@ -5723,6 +5723,59 @@ console.log("🎮 Đang khởi tạo...");
         k.drawCircle({ pos: k.vec2(dx, dy), radius: size, color: k.rgb(r, g, b), z: -6 });
       }
     }
+    // Cảnh quan phụ được vẽ sau tile để bản đồ có chiều sâu và điểm nhận diện.
+    // Tất cả vị trí đều dùng hash cố định, vì vậy không nhấp nháy và không đổi
+    // sau mỗi khung hình như Math.random().
+    const landscapeHash = (x, y, salt = 0) => {
+      const n = Math.sin((x * 12.9898 + y * 78.233 + salt * 37.719) + (GS.currentIsland || '').length * 11.17) * 43758.5453;
+      return n - Math.floor(n);
+    };
+    const drawLandscapeDetails = (sx, ex, sy, ey) => {
+      const th = currentTheme || ISLAND_THEMES.starter_isle;
+      const foliage = k.rgb(Math.min(255, th.accent[0] + 18), Math.min(255, th.accent[1] + 18), Math.min(255, th.accent[2] + 8));
+      const shadow = k.rgb(18, 38, 20);
+      for (let y = sy; y < ey; y++) for (let x = sx; x < ex; x++) {
+        const t = getTile(y, x, map);
+        const px = x * TILE, py = y * TILE;
+        const cx = px + TILE / 2, cy = py + TILE / 2;
+        const h = landscapeHash(x, y);
+        const right = x + 1 < COLS ? getTile(y, x + 1, map) : 9;
+        const down = y + 1 < ROWS ? getTile(y + 1, x, map) : 9;
+        // Bờ biển có đường bọt sáng và cát ẩm, giúp ranh giới đất/nước dễ đọc.
+        if ((t === 0 || t === 1 || t === 7 || t === 10 || t === 13 || t === 14) && (right === 3 || right === 9 || down === 3 || down === 9)) {
+          if (right === 3 || right === 9) k.drawLine({ p1:k.vec2(px + TILE - 3, py + 8), p2:k.vec2(px + TILE - 3, py + TILE - 8), width:2, color:k.rgb(205,245,220), opacity:0.52, z:5.2 });
+          if (down === 3 || down === 9) k.drawLine({ p1:k.vec2(px + 8, py + TILE - 3), p2:k.vec2(px + TILE - 8, py + TILE - 3), width:2, color:k.rgb(205,245,220), opacity:0.52, z:5.2 });
+          k.drawCircle({pos:k.vec2(cx + (h - .5) * 14, cy + 12), radius:2, color:k.rgb(235,252,225), opacity:0.35, z:5.2});
+        }
+        // Bóng mềm dưới cụm cây/đá và công trình tự nhiên.
+        if (t === 4 || t === 5 || t === 11 || t === 15) {
+          const shadowPts=[];
+          for(let si=0;si<12;si++){const sa=si*Math.PI/6;shadowPts.push(k.vec2(cx+3+Math.cos(sa)*18,py+TILE-7+Math.sin(sa)*5));}
+          k.drawPolygon({pts:shadowPts,color:shadow,opacity:0.23,z:4.1});
+        }
+        // Cỏ nhỏ, hoa và bụi cây rải thưa trên ô cỏ; tránh phủ kín màn hình.
+        if ((t === 0 || t === 10 || t === 13) && h > 0.57) {
+          const bx = px + 9 + landscapeHash(x, y, 2) * 42;
+          const by = py + 43 + landscapeHash(x, y, 3) * 12;
+          const sway = Math.sin(Date.now() * 0.0015 + x + y) * 1.5;
+          k.drawLine({p1:k.vec2(bx,by),p2:k.vec2(bx - 2 + sway, by - 9),width:1.6,color:foliage,opacity:0.8,z:4.8});
+          k.drawLine({p1:k.vec2(bx + 4,by),p2:k.vec2(bx + 6 + sway, by - 7),width:1.4,color:k.rgb(55,125,30),opacity:0.75,z:4.8});
+          if (t === 10 || landscapeHash(x, y, 4) > 0.84) k.drawCircle({pos:k.vec2(bx + 1, by - 10),radius:2.2,color:k.rgb(255,214,83),opacity:0.9,z:4.9});
+        }
+        // Đá bước chân quanh tâm đảo tạo cảm giác có lối đi và điểm khám phá.
+        if ((t === 0 || t === 1) && Math.abs(x - COLS / 2) < 10 && Math.abs(y - ROWS / 2) < 7 && ((x + y) % 4 === 0)) {
+          k.drawCircle({pos:k.vec2(cx, cy + 17),radius:5,color:k.rgb(118,104,78),opacity:0.55,z:4.4});
+          k.drawCircle({pos:k.vec2(cx - 1, cy + 15),radius:3,color:k.rgb(177,158,113),opacity:0.55,z:4.5});
+        }
+      }
+      // Vệt sáng chuyển động trên mặt nước tạo cảm giác thế giới đang sống.
+      const shimmer = Date.now() * 0.0007;
+      for (let i = 0; i < 12; i++) {
+        const wx = ((i * 137 + shimmer * 40) % WORLD_W + WORLD_W) % WORLD_W;
+        const wy = WORLD_H * (0.62 + (i % 5) * 0.055);
+        k.drawLine({p1:k.vec2(wx,wy),p2:k.vec2(wx + 12 + (i % 3) * 6, wy),width:2,color:k.rgb(170,235,245),opacity:0.18,z:1.8});
+      }
+    };
     // Guard: exit early if map is invalid
     if (!map || !map.length) return;
     // Viewport culling: only render tiles visible on screen + border
@@ -6008,6 +6061,7 @@ console.log("🎮 Đang khởi tạo...");
         }
       }
     }
+    drawLandscapeDetails(startX, endX, startY, endY);
 
     // Direction cursor: green = valid target, red = invalid target.
     if(_targetTile && (GS.digMode || GS.plantMode || _cursorDragging)){
