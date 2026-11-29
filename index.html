@@ -72,6 +72,10 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
 /* ─── MODALS (pixel-style frame, ref: CRAFTING panel with cyan border) ─── */
 .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.78);display:none;align-items:center;justify-content:center;z-index:100}
 .modal-overlay.show{display:flex}
+.board-modal{background:linear-gradient(180deg,#214e3a,#142738 78%);border:3px solid #e7c46a;box-shadow:0 0 0 3px #513a24,0 10px 30px #000;border-radius:12px;padding:12px;max-width:390px;width:94%;color:#fff}
+.board-modal h2{color:#ffe18a;text-shadow:2px 2px #59351f;margin:0 0 4px;text-align:center;font-size:15px}
+#board-canvas{display:block;width:100%;max-width:360px;height:auto;margin:8px auto;border:3px solid #8fd1a1;border-radius:8px;background:#081a23;image-rendering:pixelated;touch-action:none}
+.board-actions{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}.board-actions button{border:2px solid #e8c766;border-radius:7px;background:#a76a2e;color:#fff;padding:8px 12px;font-weight:bold;font-size:12px;cursor:pointer;box-shadow:0 3px 0 #55351e}.board-actions button:disabled{opacity:.45;cursor:not-allowed}.board-status{text-align:center;min-height:28px;color:#d9f4d1;font-size:11px;margin:4px 0}
 .modal-box{background:#16243e;border:3px solid #0a1424;box-shadow:inset 0 0 0 2px #4a7fc9,inset 0 0 0 4px #0a1424,0 6px 0 rgba(0,0,0,0.4),0 10px 24px rgba(0,0,0,0.5);border-radius:4px;padding:16px 14px;max-width:440px;width:92%;max-height:82vh;overflow-y:auto;color:#fff}
 .modal-box h2{color:#7ec8ff;margin:0 0 8px 0;text-align:center;font-size:14px;text-shadow:1px 1px 0 #0a1424,0 0 10px rgba(126,200,255,0.4);letter-spacing:0.5px}
 .modal-close{float:right;cursor:pointer;color:#ff6b6b;font-size:18px;line-height:1;padding:0 4px;text-shadow:1px 1px 0 #0a1424}
@@ -304,6 +308,7 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
       <button class="bot-btn" onclick="window.toggleCraft()" title="Chế tạo" aria-label="Chế tạo">✨</button>
       <button class="bot-btn" onclick="window.openPebbleChat()" title="Chat với Pebble" aria-label="Chat với Pebble">💬</button>
       <button class="bot-btn" onclick="window.toggleInv()" title="Kho đồ" aria-label="Kho đồ">📦</button>
+      <button class="bot-btn" onclick="window.openDiceBoard()" title="Bản đồ gieo xúc xắc" aria-label="Bản đồ gieo xúc xắc">🎲</button>
     </div>
     <div class="ba-row">
       <button class="bot-btn" id="btn-autofarm" onclick="window.toggleAutoFarm()" title="Tự động khám phá" aria-label="Tự động khám phá" style="flex:2">🤖</button>
@@ -455,6 +460,21 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
   <div class="modal-sub">Vùng quanh vị trí hiện tại — chạm để đặt chính xác từng ô</div>
   <canvas id="minimap-zoom-canvas" width="288" height="204" style="width:100%;max-width:320px;height:auto;aspect-ratio:288/204;display:block;margin:0 auto 6px;background:#0a1628;border:2px solid #0a1424;border-radius:8px;image-rendering:pixelated;cursor:pointer;"></canvas>
   <div style="text-align:center;font-size:9px;color:#9fb8d8;">🔄 Tự căn giữa theo vị trí nhân vật mỗi khi mở</div>
+</div></div>
+
+<!-- ─── DICE FARM BOARD ─── -->
+<div class="modal-overlay" id="modal-dice-board"><div class="board-modal">
+  <span class="modal-close" onclick="window.closeDiceBoard()">&times;</span>
+  <h2>🎲 Nông Trại Ô Bí Ẩn</h2>
+  <div class="modal-sub">Lật ô theo bước chân — 10 Pebble cùng khám phá và chiến đấu</div>
+  <canvas id="board-canvas" width="360" height="270"></canvas>
+  <div id="board-status" class="board-status">Gieo xúc xắc để bắt đầu màn chơi.</div>
+  <div class="board-actions">
+    <button id="board-roll-btn" onclick="window.rollFarmDice()">🎲 Gieo <span id="board-dice-value">?</span></button>
+    <button id="board-attack-btn" onclick="window.boardAttack()" style="display:none;background:#a83232">⚔️ Tấn công</button>
+    <button id="board-next-btn" onclick="window.boardNextLevel()" style="display:none;background:#2f8a58">➡️ Màn tiếp</button>
+  </div>
+  <div style="text-align:center;color:#a9d9b8;font-size:9px;margin-top:7px">🌾 Nông trại &nbsp; 👹 Quái vật &nbsp; 🚪 Cổng màn &nbsp; 🐾 10 Pebble</div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -3084,6 +3104,27 @@ window.useDigItem = window.quickDig;
 window.usePlantItem = window.quickPlant;
 window._originalHealItem = window.useHealItem;
 window.useHealItem = window.quickHeal;
+
+// ═══════════════════════════════════════════════════════════════════
+// CHẾ ĐỘ BẢN ĐỒ Ô BÍ ẨN — gieo xúc xắc, lật đất, 10 Pebble chiến đấu
+// ═══════════════════════════════════════════════════════════════════
+const FARM_BOARD_KEY="clawquest_farm_board_v1";
+const FARM_BOARD_W=8,FARM_BOARD_H=6;
+let farmBoard={level:1,pathIndex:0,dice:0,revealed:{},cells:[],monsterHp:0,pendingMonster:false,won:false,animating:false};
+function farmBoardPath(){const p=[];for(let y=0;y<FARM_BOARD_H;y++){const xs=y%2?[...Array(FARM_BOARD_W).keys()].reverse():[...Array(FARM_BOARD_W).keys()];for(const x of xs)p.push({x,y});}return p;}
+function farmBoardSave(){try{localStorage.setItem(FARM_BOARD_KEY,JSON.stringify(farmBoard));}catch(e){}}
+function farmBoardLoad(){try{const s=JSON.parse(localStorage.getItem(FARM_BOARD_KEY)||"null");if(s&&s.level)farmBoard=Object.assign(farmBoard,s);}catch(e){}if(!Array.isArray(farmBoard.cells)||farmBoard.cells.length!==FARM_BOARD_W*FARM_BOARD_H)farmBoardNewLevel(farmBoard.level||1);}
+function farmBoardNewLevel(level){farmBoard={level,pathIndex:0,dice:0,revealed:{"0,0":true},cells:[],monsterHp:0,pendingMonster:false,won:false,animating:false};for(let y=0;y<FARM_BOARD_H;y++)for(let x=0;x<FARM_BOARD_W;x++){const n=(x*17+y*31+level*13)%100;let type=n<18?"monster":n<34?"bonus":n<48?"crop":n<58?"house":"field";if(x===0&&y===0)type="house";if(x===FARM_BOARD_W-1&&y===FARM_BOARD_H-1)type="goal";farmBoard.cells.push({x,y,type,cleared:false});}farmBoardSave();}
+function farmBoardCell(x,y){return farmBoard.cells.find(c=>c.x===x&&c.y===y)||{x,y,type:"field",cleared:false};}
+function farmBoardReveal(cell){farmBoard.revealed[cell.x+","+cell.y]=true;if(cell.type==="monster"&&!cell.cleared){farmBoard.pendingMonster=true;farmBoard.monsterHp=18+farmBoard.level*4;}}
+function farmBoardStatus(text){const el=document.getElementById("board-status");if(el)el.textContent=text;}
+function farmBoardDraw(){const cv=document.getElementById("board-canvas");if(!cv)return;const ctx=cv.getContext("2d"),cw=cv.width/FARM_BOARD_W,ch=cv.height/FARM_BOARD_H;ctx.clearRect(0,0,cv.width,cv.height);const icons={field:"🌿",crop:"🌾",bonus:"🍎",house:"🏠",monster:"👹",goal:"🚪"};for(let y=0;y<FARM_BOARD_H;y++)for(let x=0;x<FARM_BOARD_W;x++){const cell=farmBoardCell(x,y),key=x+","+y,open=!!farmBoard.revealed[key];ctx.fillStyle=open?(cell.type==="water"?"#4d9eb0":cell.type==="crop"?"#77ad4f":cell.type==="monster"&&!cell.cleared?"#8e4b4b":cell.type==="goal"?"#bc9b4d":"#5c9a55"):"#152631";ctx.fillRect(x*cw+1,y*ch+1,cw-2,ch-2);ctx.strokeStyle=open?"rgba(220,240,170,.5)":"#263e4d";ctx.strokeRect(x*cw+1,y*ch+1,cw-2,ch-2);if(open){ctx.font="22px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(cell.type==="monster"&&!cell.cleared?"👹":icons[cell.type]||"🌿",x*cw+cw/2,y*ch+ch/2);}}const path=farmBoardPath(),pl=path[Math.min(farmBoard.pathIndex,path.length-1)]||{x:0,y:0};ctx.fillStyle="#ffd94a";ctx.beginPath();ctx.arc(pl.x*cw+cw/2,pl.y*ch+ch/2,9,0,Math.PI*2);ctx.fill();ctx.font="16px serif";ctx.fillText("🧑",pl.x*cw+cw/2,pl.y*ch+ch/2);for(let i=0;i<10;i++){const off=[[-12,-10],[0,-12],[12,-10],[-14,2],[14,2],[-10,13],[0,14],[10,13],[-20,10],[20,10]][i];ctx.fillStyle=["#f2a65a","#e995bd","#7cc7e8","#a88be8"][i%4];ctx.beginPath();ctx.arc(pl.x*cw+cw/2+off[0],pl.y*ch+ch/2+off[1],3,0,Math.PI*2);ctx.fill();}const roll=document.getElementById("board-roll-btn"),atk=document.getElementById("board-attack-btn"),next=document.getElementById("board-next-btn");if(roll)roll.disabled=farmBoard.animating||farmBoard.pendingMonster||farmBoard.won;if(atk)atk.style.display=farmBoard.pendingMonster?"inline-block":"none";if(next)next.style.display=farmBoard.won?"inline-block":"none";const dv=document.getElementById("board-dice-value");if(dv)dv.textContent=farmBoard.dice||"?";}
+function farmBoardRevealCurrent(){const p=farmBoardPath()[farmBoard.pathIndex];const c=farmBoardCell(p.x,p.y);farmBoardReveal(c);farmBoardDraw();if(farmBoard.pendingMonster)farmBoardStatus("👹 Quái vật xuất hiện! 10 Pebble sẵn sàng tấn công.");else if(c.type==="goal"){farmBoard.won=true;farmBoardStatus("🏆 Đã qua màn! Gieo sang màn tiếp theo.");}else farmBoardStatus("✅ Đã mở ô đất — tiếp tục gieo xúc xắc.");}
+window.rollFarmDice=function(){if(farmBoard.animating||farmBoard.pendingMonster||farmBoard.won)return;farmBoard.dice=1+Math.floor(Math.random()*6);farmBoard.animating=true;farmBoardDraw();farmBoardStatus("🎲 Đổ xúc xắc được "+farmBoard.dice+" bước...");let left=farmBoard.dice;const walk=()=>{if(left<=0||farmBoard.pathIndex>=FARM_BOARD_W*FARM_BOARD_H-1){farmBoard.animating=false;farmBoardSave();farmBoardDraw();return;}farmBoard.pathIndex++;left--;farmBoardRevealCurrent();if(farmBoard.pendingMonster||farmBoard.won){farmBoard.animating=false;farmBoardSave();farmBoardDraw();return;}setTimeout(walk,220);};walk();};
+window.boardAttack=function(){if(!farmBoard.pendingMonster)return;const dmg=10+((GS.player&&GS.player.attack)||2)+((GS.pebbleBoost||0)*2);farmBoard.monsterHp-=dmg;farmBoardStatus("⚔️ 10 Pebble cùng đánh — gây "+dmg+" sát thương. Quái còn "+Math.max(0,farmBoard.monsterHp)+" HP.");if(farmBoard.monsterHp<=0){const p=farmBoardPath()[farmBoard.pathIndex],c=farmBoardCell(p.x,p.y);c.cleared=true;farmBoard.pendingMonster=false;GS.resources.food=(GS.resources.food||0)+2;farmBoardStatus("🎉 Đã hạ quái! Nhận +2 thức ăn, tiếp tục gieo.");}farmBoardSave();farmBoardDraw();};
+window.boardNextLevel=function(){if(!farmBoard.won)return;farmBoardNewLevel(farmBoard.level+1);farmBoardDraw();farmBoardStatus("🌱 Màn "+farmBoard.level+" — bản đồ nông trại mới đã sẵn sàng.");};
+window.openDiceBoard=function(){window.closeModals();farmBoardLoad();document.getElementById("modal-dice-board")?.classList.add("show");farmBoardDraw();if(farmBoard.pendingMonster)farmBoardStatus("👹 Quái vật đang chờ bị đánh bại.");else if(farmBoard.won)farmBoardStatus("🏆 Màn đã hoàn thành.");};
+window.closeDiceBoard=function(){document.getElementById("modal-dice-board")?.classList.remove("show");farmBoardSave();};
 
 k.scene("game", ()=>{
   setGameHUDVisible(true);
