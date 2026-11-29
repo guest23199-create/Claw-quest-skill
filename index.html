@@ -998,7 +998,6 @@ loadSpriteSafe("ui_spritesheet", `${IMG_BASE}/1000180197.png`);  // bảng sprit
 loadSpriteSafe("creature_squirrel_rat", `${IMG_BASE}/squirrel_rat.svg`, {width:96,height:96});
 loadSpriteSafe("creature_capybara", `${IMG_BASE}/capybara.svg`, {width:96,height:96});
 // Nhân vật chính dùng file nội bộ để tránh CDN cache/CORS làm thiếu sprite khi khởi tạo.
-loadSpriteSafe("main_character", "images/main_character.svg?v=20261129", {width:256,height:320});
 
 // ═══════════════════════════════════════════════════════════════════
 // ═══════════════════════════════════════════════════════════════════
@@ -4085,14 +4084,16 @@ console.log("🎮 Đang khởi tạo...");
   const pShield=k.add([k.text("",{size:14}),k.pos(sx-18,sy+12),k.z(15),k.opacity(0)]);
 
   // Nhân vật chính SVG: giữ playerObj làm vùng va chạm, còn hình SVG là lớp hiển thị.
+  // SVG được hiển thị bằng overlay DOM vì Kaboom không giải mã ổn định SVG
+  // có gradient khi dùng k.sprite(). playerObj vẫn là vùng va chạm ẩn.
   let pAvatar=null;
-  try {
-    pAvatar=k.add([k.sprite("main_character"),k.pos(sx,sy+2),k.anchor("center"),k.scale(0.24),k.z(12)]);
-    // Chỉ ẩn hình khối cũ sau khi SVG đã được tải thành công.
-    [playerObj,pĐầu,pPants,pArmL,pArmR,pEyeL,pEyeR,pPupilL,pPupilR,pNose,pMouth].forEach(o=>o.opacity=0);
-  } catch(e) {
-    console.warn("main_character chưa tải được, dùng avatar dự phòng:", e);
-  }
+  const pAvatarDom=document.createElement("img");
+  pAvatarDom.src="images/main_character.svg?v=20261129";
+  pAvatarDom.alt="Claw Quest island adventurer";
+  pAvatarDom.style.cssText="position:absolute;display:block;pointer-events:none;z-index:5;width:1px;height:1px;image-rendering:auto;transform:translate(-50%,-50%);";
+  document.getElementById("game-wrap")?.appendChild(pAvatarDom);
+  pAvatarDom.onerror=()=>{pAvatarDom.style.display="none";[playerObj,pĐầu,pPants,pArmL,pArmR,pEyeL,pEyeR,pPupilL,pPupilR,pNose,pMouth].forEach(o=>o.opacity=1);};
+  [playerObj,pĐầu,pPants,pArmL,pArmR,pEyeL,pEyeR,pPupilL,pPupilR,pNose,pMouth].forEach(o=>o.opacity=0);
 
   // ─═══ PLAYER HP BAR (below player character) ═══──
   const pHpBg=k.add([k.rect(22,4),k.pos(sx-11,sy+24),k.color(51,51,51),k.z(10)]);
@@ -4332,6 +4333,15 @@ console.log("🎮 Đang khởi tạo...");
     if(pAvatar){
       pAvatar.pos = k.vec2(px, py + 2 + bob);
       pAvatar.scale = k.vec2(0.24, 0.24 + (moving ? Math.sin(playerAnimTime * 1.8) * 0.004 : 0));
+    }
+    if(pAvatarDom.style.display!=="none"){
+      const cv=document.querySelector("#game-wrap canvas"), wrap=document.getElementById("game-wrap");
+      if(cv&&wrap){
+        const cr=cv.getBoundingClientRect(), wr=wrap.getBoundingClientRect(), cs=(k.camScale()?.x||1);
+        const cp=k.camPos(), sxp=cr.left-wr.left+cr.width/2+(px-cp.x)*cs*(cr.width/W), syp=cr.top-wr.top+cr.height/2+(py-cp.y)*cs*(cr.height/H);
+        pAvatarDom.style.left=`${sxp}px`; pAvatarDom.style.top=`${syp+2*cs*(cr.height/H)}px`;
+        pAvatarDom.style.width=`${256*0.24*cs*(cr.width/W)}px`; pAvatarDom.style.height=`${320*0.24*cs*(cr.height/H)}px`;
+      }
     }
     // Y-sort chiều sâu: dùng vị trí chân (py) làm mốc, giữ nguyên thứ tự các bộ phận cũ (9-14)
     // để nhân vật đi được ra trước hoặc khuất sau nhà cửa/vật thể tuỳ vị trí trên bản đồ.
