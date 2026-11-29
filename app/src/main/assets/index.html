@@ -980,7 +980,8 @@ loadSpriteSafe("item_shovel",    `${IMG_BASE}/1000180124.png`);  // icon xẻng 
 loadSpriteSafe("ui_spritesheet", `${IMG_BASE}/1000180197.png`);  // bảng sprite UI 256x256 (icon vật phẩm)
 loadSpriteSafe("creature_squirrel_rat", `${IMG_BASE}/squirrel_rat.svg`, {width:96,height:96});
 loadSpriteSafe("creature_capybara", `${IMG_BASE}/capybara.svg`, {width:96,height:96});
-loadSpriteSafe("main_character", `${IMG_BASE}/main_character.svg`, {width:256,height:320});
+// Bản offline dùng file nằm trong assets, không phụ thuộc CDN.
+loadSpriteSafe("main_character", "./images/main_character.svg", {width:256,height:320});
 
 // ═══════════════════════════════════════════════════════════════════
 // ═══════════════════════════════════════════════════════════════════
