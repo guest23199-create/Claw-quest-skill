@@ -4084,9 +4084,14 @@ console.log("🎮 Đang khởi tạo...");
   const pShield=k.add([k.text("",{size:14}),k.pos(sx-18,sy+12),k.z(15),k.opacity(0)]);
 
   // Nhân vật chính SVG: giữ playerObj làm vùng va chạm, còn hình SVG là lớp hiển thị.
-  const pAvatar=k.add([k.sprite("main_character"),k.pos(sx,sy+2),k.anchor("center"),k.scale(0.24),k.z(12)]);
-  // Ẩn hình khối cũ để không chồng lên nhân vật mới; các lớp trang bị vẫn có thể hiện.
-  [playerObj,pĐầu,pPants,pArmL,pArmR,pEyeL,pEyeR,pPupilL,pPupilR,pNose,pMouth].forEach(o=>o.opacity=0);
+  let pAvatar=null;
+  try {
+    pAvatar=k.add([k.sprite("main_character"),k.pos(sx,sy+2),k.anchor("center"),k.scale(0.24),k.z(12)]);
+    // Chỉ ẩn hình khối cũ sau khi SVG đã được tải thành công.
+    [playerObj,pĐầu,pPants,pArmL,pArmR,pEyeL,pEyeR,pPupilL,pPupilR,pNose,pMouth].forEach(o=>o.opacity=0);
+  } catch(e) {
+    console.warn("main_character chưa tải được, dùng avatar dự phòng:", e);
+  }
 
   // ─═══ PLAYER HP BAR (below player character) ═══──
   const pHpBg=k.add([k.rect(22,4),k.pos(sx-11,sy+24),k.color(51,51,51),k.z(10)]);
@@ -4323,8 +4328,10 @@ console.log("🎮 Đang khởi tạo...");
     pHpBg.pos = k.vec2(px - 11, py + 26);
     pHpFill.pos = k.vec2(px - 11, py + 26);
     pHpFill.width = 22 * (GS.player.hp / GS.player.maxHp);
-    pAvatar.pos = k.vec2(px, py + 2 + bob);
-    pAvatar.scale = k.vec2(0.24, 0.24 + (moving ? Math.sin(playerAnimTime * 1.8) * 0.004 : 0));
+    if(pAvatar){
+      pAvatar.pos = k.vec2(px, py + 2 + bob);
+      pAvatar.scale = k.vec2(0.24, 0.24 + (moving ? Math.sin(playerAnimTime * 1.8) * 0.004 : 0));
+    }
     // Y-sort chiều sâu: dùng vị trí chân (py) làm mốc, giữ nguyên thứ tự các bộ phận cũ (9-14)
     // để nhân vật đi được ra trước hoặc khuất sau nhà cửa/vật thể tuỳ vị trí trên bản đồ.
     const baseZ = depthZ(py);
@@ -4339,7 +4346,7 @@ console.log("🎮 Đang khởi tạo...");
     pArmL.z = baseZ + 1; pArmR.z = baseZ + 1;
     pCape.z = baseZ - 1; pArmor.z = baseZ + 3;
     pWeapon.z = baseZ + 6; pShield.z = baseZ + 6;
-    pAvatar.z = baseZ + 3;
+    if(pAvatar) pAvatar.z = baseZ + 3;
   }
 
   function renderPlayerEquipment(){
