@@ -63,6 +63,8 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
 .bot-btn.on{background:rgba(240,192,96,0.25);border-color:#f0c060;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 0 8px rgba(240,192,96,0.3)}
 .bot-btn.dig-active{background:rgba(240,192,96,0.4);border-color:#f0c060;box-shadow:0 0 10px rgba(255,215,0,0.35)}
 .bot-btn.plant-active{background:rgba(46,204,113,0.4);border-color:#2ecc71;box-shadow:0 0 10px rgba(46,204,113,0.3)}
+.bot-btn.auto-action{background:rgba(255,196,67,0.42);border-color:#ffd35a;box-shadow:0 0 12px rgba(255,211,90,0.7);animation:autoActionPulse 0.9s ease-in-out infinite alternate}
+@keyframes autoActionPulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
 /* ─── JOYSTICK (virtual analog stick, pixel-style, replaces 4-button D-pad) ─── */
 #dpad{position:fixed;bottom:60px;left:8px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
 #dpad>*{pointer-events:auto}
@@ -2863,12 +2865,19 @@ const AUTO_MODE_LABELS = {
   guard:'Bảo vệ khu nhà', dig:'Tự cuốc đất', plant:'Tự gieo hạt', water:'Tự tưới cây', harvest:'Tự thu hoạch',
   adventure:'Tự chơi cân bằng'
 };
+const AUTO_ACTION_BUTTONS = {dig:'btn-dig',plant:'btn-plant',water:'btn-heal',harvest:'btn-plant',attack:'btn-weapon',gather:'btn-chop',wood:'btn-chop',stone:'btn-mine',resource:'btn-chop',explore:'btn-autofarm'};
+function indicateAutoAction(action){
+  document.querySelectorAll('.bot-btn.auto-action').forEach(el=>el.classList.remove('auto-action'));
+  const id=AUTO_ACTION_BUTTONS[action]||AUTO_ACTION_BUTTONS[autoFarmMode];
+  if(id)document.getElementById(id)?.classList.add('auto-action');
+}
 
 function setAutoFarmMode(mode){
   autoFarmMode=mode; autoFarmEnabled=true; autoFarmState='idle'; autoFarmTarget=null; autoAdventureTask=null;
   autoFarmPath=[]; autoFarmPathIndex=0; autoFarmCooldown=0; autoFarmNoResourceMsg=false;
   window.cancelFarmModes?.();
   const btn=document.getElementById('btn-autofarm'); if(btn) btn.classList.add('on');
+  indicateAutoAction(mode);
   showToast(`🤖 Auto: ${AUTO_MODE_LABELS[mode]||mode}`,1800);
 }
 
@@ -2882,6 +2891,7 @@ window.toggleAutoFarm = function() {
   items.unshift({icon:'⏹️',label:'Tắt Auto',sublabel:autoFarmEnabled?`Đang chạy: ${AUTO_MODE_LABELS[autoFarmMode]}`:'Đang tắt',enabled:autoFarmEnabled,action(){
     window.closeQuickPopup();autoFarmEnabled=false;autoFarmState='idle';autoFarmTarget=null;autoAdventureTask=null;autoFarmPath=[];autoFarmCooldown=0;
     document.getElementById('btn-autofarm')?.classList.remove('on');showToast('⏹️ Đã tắt Auto',1000);
+    document.querySelectorAll('.bot-btn.auto-action').forEach(el=>el.classList.remove('auto-action'));
   }});
   openQuickPopup('🤖 Chọn nhiệm vụ Auto',items,'btn-autofarm');
 };
@@ -5281,6 +5291,7 @@ console.log("🎮 Đang khởi tạo...");
   }
 
   function autoTileTaskUpdate(mode){
+    indicateAutoAction(mode);
     if(autoFarmCooldown>0){autoFarmCooldown-=k.dt();return;}
     if(autoFarmState==='idle'){
       autoFarmTarget=findNearestAutoTile(mode);
@@ -5310,6 +5321,7 @@ console.log("🎮 Đang khởi tạo...");
   }
 
   function autoCombatUpdate(guardOnly){
+    indicateAutoAction('attack');
     if(autoFarmCooldown>0){autoFarmCooldown-=k.dt();return;}
     const p=playerObj.pos; let target=null,best=Infinity;
     for(const e of enemyObjs){if(!e||e.dead||!e.exists())continue;const d=e.pos.dist(p);if((!guardOnly||d<TILE*7)&&d<best){best=d;target=e;}}
@@ -5334,7 +5346,7 @@ console.log("🎮 Đang khởi tạo...");
     let danger=null,bestDanger=Infinity;
     for(const e of enemyObjs){if(!e||e.dead||!e.exists())continue;const d=e.pos.dist(p);if(d<bestDanger&&d<TILE*6){danger=e;bestDanger=d;}}
     if(activeBoss&&activeBoss.exists()){const d=activeBoss.pos.dist(p);if(d<bestDanger&&d<TILE*6){danger=activeBoss;bestDanger=d;}}
-    if(danger){autoAdventureTask=null;autoCombatUpdate(false);return;}
+    if(danger){indicateAutoAction('attack');autoAdventureTask=null;autoCombatUpdate(false);return;}
 
     if(!autoAdventureTask&&autoFarmState==='idle'){
       const choices=[
@@ -5345,13 +5357,13 @@ console.log("🎮 Đang khởi tạo...");
         ['dig',findNearestAutoTile('dig')]
       ];
       const selected=choices.find(c=>c[1]);
-      if(selected) autoAdventureTask={mode:selected[0],target:selected[1]};
+        if(selected){autoAdventureTask={mode:selected[0],target:selected[1]};const sm=selected[0]==='resource'?(isWoodTile(selected[1].type)?'wood':isStoneTile(selected[1].type)?'stone':'gather'):selected[0];indicateAutoAction(sm);}
       else {
         const sx=Math.floor(p.x/TILE),sy=Math.floor(p.y/TILE),mapData=getIslandData(GS.currentIsland).map;
         for(let tries=0;tries<18&&!autoAdventureTask;tries++){
           const tx=Math.max(1,Math.min(COLS-2,sx+Math.floor(Math.random()*11)-5));
           const ty=Math.max(1,Math.min(ROWS-2,sy+Math.floor(Math.random()*11)-5));
-          if(isPlayerWalkableTile(tx,ty,mapData)&&bfsPath(sx,sy,tx,ty)!==null) autoAdventureTask={mode:'wander',target:{tx,ty,type:getTile(ty,tx,mapData)}};
+          if(isPlayerWalkableTile(tx,ty,mapData)&&bfsPath(sx,sy,tx,ty)!==null){autoAdventureTask={mode:'wander',target:{tx,ty,type:getTile(ty,tx,mapData)}};indicateAutoAction('explore');}
         }
       }
       if(!autoAdventureTask){autoFarmCooldown=2;return;}
@@ -5386,6 +5398,7 @@ console.log("🎮 Đang khởi tạo...");
   function autoFarmUpdate(dt) {
     if (!playerObj) return;
     doAutoScan(dt);
+    indicateAutoAction(autoFarmMode);
         if (!playerObj) return;
     // Track player tile for findNearestResource
     _af_playerTileX = Math.floor(playerObj.pos.x / TILE);
@@ -5461,6 +5474,7 @@ console.log("🎮 Đang khởi tạo...");
           }
           return;
         }
+        indicateAutoAction(isWoodTile(autoFarmTarget.type)?'wood':isStoneTile(autoFarmTarget.type)?'stone':'gather');
         autoFarmNoResourceMsg = false;
         // Auto-equip tool for target type
         const p = GS.player;
