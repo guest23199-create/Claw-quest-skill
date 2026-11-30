@@ -561,9 +561,9 @@ const VISIBLE_TILES_LANDSCAPE = 6;
 const VISIBLE_TILES_PORTRAIT = 9;
 function currentVisibleTiles(){ return (window.innerWidth > window.innerHeight) ? VISIBLE_TILES_LANDSCAPE : VISIBLE_TILES_PORTRAIT; }
 // Camera cố định: không đổi mức zoom theo thao tác kéo/chạm hoặc chuyển hướng màn hình.
-// 12 ô giúp thấy đủ cảnh quan và tài nguyên quanh nhân vật trên điện thoại.
-const FIXED_CAMERA_VISIBLE_TILES = 12;
-const FIXED_CAMERA_SCALE = 0.9;
+// 16 ô giúp nhìn rộng toàn bộ cảnh quan, nhà cửa và tài nguyên trên điện thoại.
+const FIXED_CAMERA_VISIBLE_TILES = 16;
+const FIXED_CAMERA_SCALE = 0.68;
 function fixedCameraScale(){ return FIXED_CAMERA_SCALE; }
 const W = Math.max((document.getElementById('game-wrap').clientWidth || window.innerWidth || 360), 360);
 const H = Math.max((document.getElementById('game-wrap').clientHeight || window.innerHeight || 480), 480);
