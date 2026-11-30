@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe4e5"/>
+      <stop offset="1" stop-color="#f6e7c7"/>
+    </linearGradient>
+    <linearGradient id="apr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6b4a32"/>
+      <stop offset="1" stop-color="#3d2d22"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#sky)"/>
+  <circle cx="650" cy="130" r="55" fill="#fff3aa" opacity=".9"/>
+
+  <!-- Mountains -->
+  <path d="M0 400 L180 210 L330 400 Z" fill="#8da5a0"/>
+  <path d="M250 400 L470 170 L660 400 Z" fill="#718f86"/>
+  <path d="M540 400 L710 250 L800 400 Z" fill="#96aaa4"/>
+  <path d="M100 290 L180 210 L235 275 L190 250 Z" fill="#f7f4df"/>
+
+  <!-- Ground -->
+  <ellipse cx="400" cy="705" rx="330" ry="75" fill="#c5a86e"/>
+  <ellipse cx="400" cy="720" rx="265" ry="45" fill="#a88a52"/>
+
+  <!-- Pebbles -->
+  <g fill="#7f8786" stroke="#4f5958" stroke-width="4">
+    <ellipse cx="130" cy="675" rx="43" ry="27"/>
+    <ellipse cx="215" cy="730" rx="55" ry="31"/>
+    <ellipse cx="660" cy="685" rx="48" ry="29"/>
+    <ellipse cx="590" cy="735" rx="36" ry="23"/>
+  </g>
+  <g fill="#d4c9a8" stroke="#85816d" stroke-width="4">
+    <ellipse cx="100" cy="735" rx="38" ry="21"/>
+    <ellipse cx="720" cy="735" rx="42" ry="24"/>
+  </g>
+
+  <!-- Legs -->
+  <path d="M335 590 Q330 660 305 730" fill="none" stroke="#5a3d2c" stroke-width="38" stroke-linecap="round"/>
+  <path d="M465 590 Q470 660 495 730" fill="none" stroke="#5a3d2c" stroke-width="38" stroke-linecap="round"/>
+  <path d="M280 720 Q310 705 335 730 Q310 755 270 748 Z" fill="#4a3427"/>
+  <path d="M520 720 Q490 705 465 730 Q490 755 530 748 Z" fill="#4a3427"/>
+
+  <!-- Apron and body -->
+  <path d="M300 420 Q400 370 500 420 L530 625 Q400 680 270 625 Z" fill="#527b6b" stroke="#2f4c40" stroke-width="8"/>
+  <path d="M325 445 Q400 420 475 445 L492 610 Q400 645 308 610 Z" fill="url(#apr)" stroke="#33271f" stroke-width="5"/>
+  <circle cx="400" cy="525" r="38" fill="#c58c57" stroke="#725037" stroke-width="6"/>
+  <path d="M400 487 L400 563 M363 525 L437 525" stroke="#725037" stroke-width="5"/>
+  <circle cx="400" cy="525" r="12" fill="#d5b36d"/>
+
+  <!-- Arms -->
+  <path d="M305 470 Q230 530 220 620" fill="none" stroke="#8b9a79" stroke-width="44" stroke-linecap="round"/>
+  <path d="M495 470 Q560 530 585 610" fill="none" stroke="#8b9a79" stroke-width="44" stroke-linecap="round"/>
+  <circle cx="215" cy="630" r="28" fill="#d79a63" stroke="#755137" stroke-width="6"/>
+  <circle cx="590" cy="620" r="28" fill="#d79a63" stroke="#755137" stroke-width="6"/>
+
+  <!-- Neck and head -->
+  <rect x="365" y="350" width="70" height="70" rx="20" fill="#d79a63"/>
+  <ellipse cx="400" cy="280" rx="145" ry="155" fill="#d79a63" stroke="#755137" stroke-width="8"/>
+  <ellipse cx="400" cy="290" rx="128" ry="130" fill="#dda96f"/>
+
+  <!-- Hair and beard -->
+  <path d="M270 260 Q280 125 400 125 Q520 125 530 260 Q490 160 400 170 Q310 160 270 260Z" fill="#d9c59d" stroke="#79664c" stroke-width="7"/>
+  <path d="M305 330 Q325 410 400 415 Q475 410 495 330 Q480 385 400 405 Q320 385 305 330Z" fill="#d9c59d" stroke="#79664c" stroke-width="7"/>
+  <path d="M365 380 Q400 405 435 380 Q420 430 400 430 Q380 430 365 380Z" fill="#bfa46f"/>
+
+  <!-- Cap -->
+  <path d="M265 220 Q295 95 400 95 Q505 95 535 220 Q470 185 400 190 Q330 185 265 220Z" fill="#47705d" stroke="#2f4a40" stroke-width="8"/>
+  <rect x="250" y="205" width="300" height="38" rx="18" fill="#365846" stroke="#263c32" stroke-width="7"/>
+  <path d="M400 98 L400 190" stroke="#91b09d" stroke-width="7"/>
+
+  <!-- Face -->
+  <ellipse cx="342" cy="285" rx="18" ry="12" fill="#4d402f"/>
+  <ellipse cx="458" cy="285" rx="18" ry="12" fill="#4d402f"/>
+  <circle cx="348" cy="281" r="5" fill="#fff"/>
+  <circle cx="464" cy="281" r="5" fill="#fff"/>
+  <path d="M400 300 Q385 335 405 338" fill="none" stroke="#8d6547" stroke-width="7" stroke-linecap="round"/>
+  <path d="M360 350 Q400 375 440 350" fill="#fff" stroke="#8d6547" stroke-width="5"/>
+
+  <!-- Crafting chisel -->
+  <g transform="rotate(-18 610 650)">
+    <rect x="585" y="630" width="110" height="28" rx="8" fill="#6a4a32" stroke="#3d2b20" stroke-width="5"/>
+    <path d="M695 630 L770 644 L695 658 Z" fill="#d8e0dc" stroke="#6c7774" stroke-width="5"/>
+  </g>
+
+  <!-- Carved pebble -->
+  <g transform="translate(215 605) rotate(-8)">
+    <ellipse cx="0" cy="0" rx="55" ry="42" fill="#9da6a1" stroke="#5d6865" stroke-width="7"/>
+    <path d="M-20 5 Q0 -25 20 5 Q0 20 -20 5Z" fill="#64736f"/>
+  </g>
+</svg>
