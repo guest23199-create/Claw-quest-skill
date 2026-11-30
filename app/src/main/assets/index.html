@@ -4289,6 +4289,9 @@ console.log("🎮 Đang khởi tạo...");
   renderPlayerEquipment();
 
   // ─── CONTINUOUS MOVEMENT (Keyboard + D-pad) ────────
+  // Chặn trạng thái input còn sót từ nút "Khám phá đảo" trong lúc chuyển scene.
+  // Nhân vật phải đứng yên khi bản đồ vừa mở; chỉ di chuyển sau khi người chơi điều khiển.
+  let movementStartLock = 0.75;
   const SPEED = 150; // pixels per second
   const heldDirs = { left:false, right:false, up:false, down:false };
   const joyVec = { x: 0, y: 0 }; // continuous analog vector from virtual joystick (overrides heldDirs when nonzero)
@@ -5267,7 +5270,13 @@ console.log("🎮 Đang khởi tạo...");
     // Continuous movement (keyboard discrete dirs OR analog joystick vector)
     const joyMagnitude = Math.sqrt(joyVec.x * joyVec.x + joyVec.y * joyVec.y);
     const hasDir = heldDirs.left||heldDirs.right||heldDirs.up||heldDirs.down||joyMagnitude > 0;
-    if (hasDir && playerObj) {
+    if (movementStartLock > 0) {
+      movementStartLock = Math.max(0, movementStartLock - k.dt());
+      heldDirs.left = heldDirs.right = heldDirs.up = heldDirs.down = false;
+      joyVec.x = 0; joyVec.y = 0;
+      isMoving = false; moveTarget = null;
+      if (playerObj) playerObj.moving = false;
+    } else if (hasDir && playerObj) {
       // Cancel click-to-move target
       isMoving = false; moveTarget = null; playerObj.moving = true;
       let mx = 0, my = 0, speedScale = 1;
