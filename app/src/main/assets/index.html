@@ -949,7 +949,7 @@ try {
 const IMG_BASE = "./images";
 // Map sprite name → actual filename, for use in HTML <img> tags (outside kaboom canvas, e.g. inventory grid)
 const SPRITE_FILES = {
-  item_shovel: "1000180124.png",
+  item_shovel: "item_shovel.svg",
   ui_spritesheet: "1000180197.png",
   tile_grass_iso: "1000180089.png",
   seed_bag_orange: "1000180134.png",
@@ -986,12 +986,12 @@ loadSpriteSafe("bg_sunken_temple", `${IMG_BASE}/sunken_temple.png`);
 loadSpriteSafe("bg_golden_plains", `${IMG_BASE}/golden_plains.png`);
 
 // Load tree and stone resource sprites
-loadSpriteSafe("tree_sprite", `${IMG_BASE}/tree.png`, { width: TILE, height: TILE });
-loadSpriteSafe("stone_sprite", `${IMG_BASE}/stone.png`, { width: TILE, height: TILE });
+loadSpriteSafe("tree_sprite", `${IMG_BASE}/tree.svg`, { width: TILE, height: TILE });
+loadSpriteSafe("stone_sprite", `${IMG_BASE}/stone.svg`, { width: TILE, height: TILE });
 
 // Load palm tree and mine tile sprites
-loadSpriteSafe("palm_tree_sprite", `${IMG_BASE}/palm_tree.png`, { width: TILE, height: TILE });
-loadSpriteSafe("mine_tile_sprite", `${IMG_BASE}/mine_tile.png`, { width: TILE, height: TILE });
+loadSpriteSafe("palm_tree_sprite", `${IMG_BASE}/palm_tree.svg`, { width: TILE, height: TILE });
+loadSpriteSafe("mine_tile_sprite", `${IMG_BASE}/mine_tile.svg`, { width: TILE, height: TILE });
 
 // ── Tileset textures (user uploaded pixel art) ──
 loadSpriteSafe("tile_grass",   `${IMG_BASE}/1000180088.png`);   // cỏ+đất tileset 128x128
@@ -1011,7 +1011,7 @@ loadSpriteSafe("crop_mature",   `${IMG_BASE}/1000180183.png`);   // cây trưở
 
 // ── Đợt upload mới: khối đất isometric + xẻng + sprite sheet UI ──
 loadSpriteSafe("tile_grass_iso", `${IMG_BASE}/1000180089.png`);  // khối cỏ xếp so le 128x128
-loadSpriteSafe("item_shovel",    `${IMG_BASE}/1000180124.png`);  // icon xẻng 18x18
+loadSpriteSafe("item_shovel",    `${IMG_BASE}/item_shovel.svg`); // icon xẻng dạng vector
 loadSpriteSafe("ui_spritesheet", `${IMG_BASE}/1000180197.png`);  // bảng sprite UI 256x256 (icon vật phẩm)
 loadSpriteSafe("creature_squirrel_rat", `${IMG_BASE}/squirrel_rat.svg`, {width:96,height:96});
 loadSpriteSafe("creature_capybara", `${IMG_BASE}/capybara.svg`, {width:96,height:96});
