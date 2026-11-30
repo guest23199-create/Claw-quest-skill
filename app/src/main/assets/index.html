@@ -3999,6 +3999,16 @@ console.log("🎮 Đang khởi tạo...");
   // Theo bộ luật gốc (SKILL.md): mỗi Pebble có vai trò riêng (Miner/Builder/Explorer...),
   // tự động khai thác/lang thang/khám phá quanh căn cứ, có thể chạm để giao việc.
   const pebbleCrew = [];
+  function positionPebbleOverlay(el,pos,size){
+    if(!el||el.style.display==="none") return;
+    const cv=document.querySelector("#game-wrap canvas"),wrap=document.getElementById("game-wrap");
+    if(!cv||!wrap) return;
+    const cr=cv.getBoundingClientRect(),wr=wrap.getBoundingClientRect(),cs=(k.camScale()?.x||1),cp=k.camPos();
+    const sxp=cr.left-wr.left+cr.width/2+(pos.x-cp.x)*cs*(cr.width/W);
+    const syp=cr.top-wr.top+cr.height/2+(pos.y-cp.y)*cs*(cr.height/H);
+    const px=size*cs*(cr.width/W);
+    el.style.left=`${sxp}px`;el.style.top=`${syp}px`;el.style.width=`${px}px`;el.style.height=`${px}px`;
+  }
   function spawnPebbleCrew(){
     for(let i=0;i<PEBBLE_ROLES.length;i++){
       const role = PEBBLE_ROLES[i];
@@ -4011,8 +4021,16 @@ console.log("🎮 Đang khởi tạo...");
         k.outline(2,k.rgb(20,20,30)), k.z(8), k.area(), "pebble-crew"
       ]);
       const iconLabel = k.add([k.text(role.icon,{size:11}),k.pos(px,py),k.anchor("center"),k.z(9)]);
+      let avatar=null;
+      if(role.id==="explorer"){
+        body.opacity=0; iconLabel.opacity=0;
+        avatar=document.createElement("img"); avatar.src="./images/pebble_explorer.svg"; avatar.alt="Pebble Explorer";
+        avatar.style.cssText="position:absolute;display:block;pointer-events:none;z-index:5;width:1px;height:1px;transform:translate(-50%,-50%);";
+        document.getElementById("game-wrap")?.appendChild(avatar);
+        avatar.onerror=()=>{avatar.style.display="none";body.opacity=1;iconLabel.opacity=1;};
+      }
       const pc = {
-        role, body, iconLabel,
+        role, body, iconLabel, avatar,
         followIndex:i,
         homeX: px, homeY: py,
         mode: (role.job==="mine_wood"||role.job==="mine_stone") ? "mine" : (role.job==="explore" ? "explore" : "wander"),
@@ -4129,6 +4147,7 @@ console.log("🎮 Đang khởi tạo...");
         }
       }
       pc.iconLabel.pos = pc.body.pos;
+      if(pc.avatar) positionPebbleOverlay(pc.avatar,pc.body.pos,46);
     }
   }
 
