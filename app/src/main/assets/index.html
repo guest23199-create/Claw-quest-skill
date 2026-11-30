@@ -1525,12 +1525,34 @@ function scatterResources(map, id, densityMultiplier = 1) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// SECTION 5: SAVE / LOAD (with migration: old Pebble → new Player)
+// SECTION 5: SAVE / LOAD — một schema duy nhất, tự nâng cấp bản cũ
 // ═══════════════════════════════════════════════════════════════════
+const SAVE_KEY="clawquest_save_v2";
+const LEGACY_SAVE_KEYS=["clawquest_v13","clawquest_v11"];
+function normalizeGameState(){
+  if(!GS.player||typeof GS.player!=="object") GS.player={};
+  const p=GS.player;
+  Object.assign(p,{name:"Adventurer",hp:20,maxHp:20,hunger:80,maxĐói:100,level:1,xp:0,attack:2,defense:1,woodBonus:0,stoneBonus:0,enemiesKilled:0},p);
+  if(!Array.isArray(p.inventory))p.inventory=[];
+  if(p.inventory.length&&typeof p.inventory[0]==="string")p.inventory=p.inventory.map(s=>s.includes("+3 Atk")?{id:"sword",count:1}:s.includes("+5 Def")?{id:"shield",count:1}:s.includes("Potion")||s.includes("🧪")?{id:"potion",count:1}:s.includes("+2 Wood")?{id:"axe",count:1}:s.includes("+2 Stone")?{id:"pickaxe",count:1}:{id:"food",count:1});
+  if(!p.equipment||typeof p.equipment!=="object")p.equipment={head:null,chest:null,weapon:null,offhand:null,ring1:null,ring2:null,boots:null,accessory:null};
+  if(!GS.resources||typeof GS.resources!=="object")GS.resources={wood:0,stone:0,food:0,gold:0};
+  for(const key of ["wood","stone","food","gold"])GS.resources[key]=Math.max(0,Number(GS.resources[key])||0);
+  if(!GS.pebble||typeof GS.pebble!=="object")GS.pebble={name:"Pebble",hp:15,maxHp:15,attack:3,defense:1};
+  if(!GS.pebbleCards)GS.pebbleCards={owned:[],boosts:{},pending:[]};
+  if(!Array.isArray(GS.pebbleCards.owned))GS.pebbleCards.owned=[];
+  if(!GS.pebbleCards.boosts)GS.pebbleCards.boosts={};
+  if(!Array.isArray(GS.pebbleCards.pending))GS.pebbleCards.pending=[];
+  if(!Array.isArray(GS.unlockedIslands)||!GS.unlockedIslands.length)GS.unlockedIslands=["starter_isle"];
+  GS.saveVersion=2;
+}
+function persistCanonicalSave(){localStorage.setItem(SAVE_KEY,JSON.stringify(GS));}
 window.saveGame = function(){
   try{
     GS.gameTicks++;
-    localStorage.setItem("clawquest_v13", JSON.stringify(GS));
+    normalizeGameState();
+    persistCanonicalSave();
+    for(const key of LEGACY_SAVE_KEYS)localStorage.removeItem(key);
     if(typeof pebbleMemory!=="undefined") localStorage.setItem("clawquest_pebble_memory",JSON.stringify(pebbleMemory));
     showToast("💾 Đã Lưu!");
   }catch(e){console.warn("Save fail",e);}
@@ -1539,7 +1561,9 @@ function loadGame(){
   try{
     const savedPebbleMemory=localStorage.getItem("clawquest_pebble_memory");
     if(savedPebbleMemory&&typeof pebbleMemory!=="undefined") Object.assign(pebbleMemory,JSON.parse(savedPebbleMemory));
-    const raw = localStorage.getItem("clawquest_v13") || localStorage.getItem("clawquest_v11");
+    const canonical=localStorage.getItem(SAVE_KEY);
+    const legacyKey=LEGACY_SAVE_KEYS.find(key=>localStorage.getItem(key));
+    const raw = canonical || (legacyKey&&localStorage.getItem(legacyKey));
     if (!raw) return false;
     const loaded = JSON.parse(raw);
     // If GS.player already exists (new save), just merge
@@ -1559,7 +1583,7 @@ function loadGame(){
           delete d.map;
         }
       }
-      return true;
+      normalizeGameState();persistCanonicalSave();for(const key of LEGACY_SAVE_KEYS)localStorage.removeItem(key);return true;
     }
     // Old save: loaded.pebble is the main character data — migrate to player
     // Ensure old fields exist on the loaded pebble
@@ -1603,6 +1627,7 @@ function loadGame(){
       }
     }
     // Convert old string inventory to new object inventory (migration)
+    normalizeGameState();
     if(GS.player.inventory.length && typeof GS.player.inventory[0]==='string'){
       const newInv=[];
       for(const s of GS.player.inventory){
@@ -1620,7 +1645,7 @@ function loadGame(){
       if(GS.resources.gold>0){let e=newInv.find(i=>i.id==='gold');if(e)e.count+=GS.resources.gold;else newInv.push({id:"gold",count:GS.resources.gold});}
       GS.player.inventory=newInv;
     }
-    if(GS.player.hunger===undefined) GS.player.hunger=80;
+    normalizeGameState();persistCanonicalSave();for(const key of LEGACY_SAVE_KEYS)localStorage.removeItem(key);
     return true;
   }catch(e){console.warn("Load fail",e);return false;}
 }
