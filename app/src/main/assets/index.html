@@ -5303,6 +5303,13 @@ console.log("🎮 Đang khởi tạo...");
     // Continuous movement (keyboard discrete dirs OR analog joystick vector)
     const joyMagnitude = Math.sqrt(joyVec.x * joyVec.x + joyVec.y * joyVec.y);
     const hasDir = heldDirs.left||heldDirs.right||heldDirs.up||heldDirs.down||joyMagnitude > 0;
+    // Không cho lệnh di chuyển cũ tự chạy khi Auto đang tắt.
+    // Mọi đường đi tự động phải được tạo lại sau khi người chơi bật Auto.
+    if (!autoFarmEnabled && (isMoving || moveTarget)) {
+      isMoving = false;
+      moveTarget = null;
+      if (playerObj) playerObj.moving = false;
+    }
     if (movementStartLock > 0 || !movementInputArmed) {
       movementStartLock = Math.max(0, movementStartLock - k.dt());
       heldDirs.left = heldDirs.right = heldDirs.up = heldDirs.down = false;
@@ -5341,7 +5348,7 @@ console.log("🎮 Đang khởi tạo...");
           playerObj.pos.y = Math.max(TILE + margin, Math.min(WORLD_H - TILE - margin, tryY));
         updatePlayerParts(playerObj.pos.x, playerObj.pos.y, true);
       }
-    } else if(isMoving&&moveTarget&&playerObj){
+    } else if(autoFarmEnabled&&isMoving&&moveTarget&&playerObj){
       const dx=moveTarget.x-playerObj.pos.x,dy=moveTarget.y-playerObj.pos.y;
       const d=Math.sqrt(dx*dx+dy*dy),spd=120;
       if(d>2) playerFacing = Math.atan2(dy,dx);
