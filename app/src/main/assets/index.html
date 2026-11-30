@@ -5614,13 +5614,15 @@ console.log("🎮 Đang khởi tạo...");
   // Each tile is drawn edge-to-edge with no gaps. Animated waves for water.
   // Edge blending: 1.5px semi-transparent line between different tile types.
   k.onDraw(() => {
-    // ─── ISLAND BACKGROUND SPRITE (loaded from CDN, fallback to procedural) ───
-    try { k.drawSprite({ sprite: "bg_" + GS.currentIsland, pos: k.vec2(0, 0), width: WORLD_W, height: WORLD_H, z: -9.5, opacity: 0.34 }); }
+    const cloudIslandBackdrop = GS.currentIsland === "cloud_island";
+    // ─── ISLAND BACKGROUND SPRITE (loaded from CDN/offline assets, fallback to procedural) ───
+    // Cloud Island dùng ảnh đảo bay làm nền chính; các ô tương tác vẫn được vẽ ở phía trên.
+    try { k.drawSprite({ sprite: "bg_" + GS.currentIsland, pos: k.vec2(0, 0), width: WORLD_W, height: WORLD_H, z: -9.5, opacity: cloudIslandBackdrop ? 1 : 0.34 }); }
     catch(e) { /* sprite not loaded, fall through to procedural */ }
     // ─── PROCEDURAL SCENERY BACKGROUND ──────────────────────
     // Draw sky gradient, water, land features (uses k.onDraw immediate mode)
     // Rendered at z=-9 to z=-6 (above solid color at z=-10, below tiles at z=3)
-    if (currentTheme) {
+    if (currentTheme && !cloudIslandBackdrop) {
       const th = currentTheme;
       const idLen = (GS.currentIsland || '').length;
       // Sky gradient (5 horizontal bands)
@@ -5738,6 +5740,15 @@ console.log("🎮 Đang khởi tạo...");
         const px = x * TILE;
         const py = y * TILE;
         const s = TILE;
+
+        // Với Cloud Island, ảnh nền chịu trách nhiệm cho cỏ, mây, vách đá và đảo bay.
+        // Chỉ giữ các ô có gameplay trực tiếp để không che khuất cảnh quan.
+        if (cloudIslandBackdrop && ![2,4,5,11,14,15,16,17].includes(t)) {
+          const cloudTileColor = (t === 3 || t === 9) ? k.rgb(92, 177, 224) : k.rgb(111, 184, 103);
+          k.drawRect({pos:k.vec2(px,py),width:s,height:s,color:cloudTileColor,opacity:0.08,z:3});
+          k.drawLine({p1:k.vec2(px,py),p2:k.vec2(px+s,py),width:1,color:k.rgb(225,250,255),opacity:0.12,z:3.1});
+          continue;
+        }
 
         switch (t) {
           case 0: // Grass — isometric block style with per-tile edge shading (ref: layered grass blocks)
