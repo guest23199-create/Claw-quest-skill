@@ -568,6 +568,10 @@ const RESOURCE_LAYOUT_VERSION = 2;
 const VISIBLE_TILES_LANDSCAPE = 6;
 const VISIBLE_TILES_PORTRAIT = 9;
 function currentVisibleTiles(){ return (window.innerWidth > window.innerHeight) ? VISIBLE_TILES_LANDSCAPE : VISIBLE_TILES_PORTRAIT; }
+// Camera cố định: không đổi mức zoom theo thao tác kéo/chạm hoặc chuyển hướng màn hình.
+// 12 ô giúp thấy đủ cảnh quan và tài nguyên quanh nhân vật trên điện thoại.
+const FIXED_CAMERA_VISIBLE_TILES = 12;
+function fixedCameraScale(){ return Math.min(window.innerWidth, window.innerHeight) / (FIXED_CAMERA_VISIBLE_TILES * TILE); }
 const W = Math.max((document.getElementById('game-wrap').clientWidth || window.innerWidth || 360), 360);
 const H = Math.max((document.getElementById('game-wrap').clientHeight || window.innerHeight || 480), 480);
 // Logical world size (for tile grid placement)
@@ -5923,7 +5927,7 @@ console.log("🎮 Đang khởi tạo...");
     // Camera follows PLAYER every frame — zoom gần để thấy rõ khu vực xây dựng quanh nhân vật
     if(playerObj && playerObj.pos){
       k.camPos(playerObj.pos.x,playerObj.pos.y);
-      k.camScale(Math.min(window.innerWidth, window.innerHeight) / (currentVisibleTiles() * TILE));
+      k.camScale(fixedCameraScale());
     }
     if((GS.digMode || GS.plantMode || GS.resourceAction) && !_cursorManualTile) setNearestActionTile();
     refreshMinimap();
@@ -6393,14 +6397,14 @@ console.log("🎮 Đang khởi tạo...");
   // already looks at the player instead of default (0,0).
   if (playerObj && playerObj.pos) {
     k.camPos(playerObj.pos.x, playerObj.pos.y);
-    k.camScale(Math.min(window.innerWidth, window.innerHeight) / (currentVisibleTiles() * TILE));
+    k.camScale(fixedCameraScale());
   }
   console.log("✅ Khởi tạo game xong");
   // ─── Window resize handler for Telegram Mini App ───
   const onResize = () => {
     if (playerObj && playerObj.pos) {
       k.camPos(playerObj.pos.x, playerObj.pos.y);
-      k.camScale(Math.min(window.innerWidth, window.innerHeight) / (currentVisibleTiles() * TILE));
+      k.camScale(fixedCameraScale());
     }
   };
   window.addEventListener("resize", onResize);
