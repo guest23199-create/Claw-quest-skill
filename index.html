@@ -306,6 +306,10 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
       <button class="bot-btn" onclick="window.toggleInv()" title="Kho đồ" aria-label="Kho đồ">📦</button>
     </div>
     <div class="ba-row">
+      <button class="bot-btn" onclick="window.quickChop()" id="btn-chop" title="Chặt gỗ bằng rìu" aria-label="Chặt gỗ">🪓 Gỗ</button>
+      <button class="bot-btn" onclick="window.quickMine()" id="btn-mine" title="Đào quặng bằng cuốc" aria-label="Đào quặng">⛏️ Quặng</button>
+    </div>
+    <div class="ba-row">
       <button class="bot-btn" id="btn-autofarm" onclick="window.toggleAutoFarm()" title="Tự động khám phá" aria-label="Tự động khám phá" style="flex:2;display:none">🤖</button>
     </div>
   </div>
@@ -1091,6 +1095,7 @@ const GS = {
   plantMode:false,
   activeSeedType:"seed_orange", // which seed type is selected for planting
   digMode:false,
+  resourceAction:null, // null | wood | stone — thao tác chặt/đào bằng công cụ đã trang bị
   quests:{completed:[],progress:{visitedIslands:["starter_isle"],creatures:[],defeats:0,pebbleExplores:0}},
   gameTicks:0,
   arenaKillBuff:0,
@@ -3067,6 +3072,31 @@ window.quickDig = function(){
   ], "btn-dig");
 };
 
+function equippedToolId(){
+  const equipped=GS.player.equipment?.weapon;
+  return equipped ? (equipped.id||equipped) : null;
+}
+window.quickChop = function(){
+  if(equippedToolId()!=="axe"){showToast("❌ Hãy trang bị rìu trước khi chặt gỗ.",1800);return;}
+  window.closeQuickPopup();
+  GS.resourceAction=GS.resourceAction==="wood"?null:"wood";
+  GS.digMode=false;GS.plantMode=false;
+  document.getElementById("btn-chop")?.classList.toggle("on",GS.resourceAction==="wood");
+  document.getElementById("btn-mine")?.classList.remove("on");
+  showToast(GS.resourceAction==="wood"?"🪓 Đã chọn chặt gỗ — chọn ô cây rồi bấm xác nhận.":"🪓 Tắt chặt gỗ",1400);
+  window.refreshActionCursor?.();
+};
+window.quickMine = function(){
+  if(equippedToolId()!=="pickaxe"){showToast("❌ Hãy trang bị cuốc trước khi đào quặng.",1800);return;}
+  window.closeQuickPopup();
+  GS.resourceAction=GS.resourceAction==="stone"?null:"stone";
+  GS.digMode=false;GS.plantMode=false;
+  document.getElementById("btn-mine")?.classList.toggle("on",GS.resourceAction==="stone");
+  document.getElementById("btn-chop")?.classList.remove("on");
+  showToast(GS.resourceAction==="stone"?"⛏️ Đã chọn đào quặng — chọn ô đá rồi bấm xác nhận.":"⛏️ Tắt đào quặng",1400);
+  window.refreshActionCursor?.();
+};
+
 // 🌾 TRỒNG
 window.quickPlant = function(){
   // Bấm lại nút Trồng khi đang bật sẽ tắt hẳn chế độ, thay vì chỉ mở lại danh sách hạt.
@@ -4724,6 +4754,11 @@ console.log("🎮 Đang khởi tạo...");
       if(!(bi && bi.isFloor) && ghostObj){try{k.destroy(ghostObj)}catch(e){}ghostObj=null;}
       return;
     }
+    // Chặt gỗ/đào quặng: chạm ô để chọn mục tiêu rồi thực hiện bằng công cụ đã trang bị.
+    if(GS.resourceAction){
+      setTargetTile(pos); performFarmAction();
+      return;
+    }
     // Dig mode: click grass/sand to create farm plot
     if(GS.digMode){
       const tix=Math.floor(pos.x/TILE),tiy=Math.floor(pos.y/TILE);
@@ -4795,6 +4830,12 @@ console.log("🎮 Đang khởi tạo...");
       GS.plantMode = false;
       _targetTile=null;
       showToast("🌱 Đã hủy trồng cây", 800);
+    } else if (GS.resourceAction) {
+      GS.resourceAction = null;
+      _targetTile=null;
+      document.getElementById("btn-chop")?.classList.remove("on");
+      document.getElementById("btn-mine")?.classList.remove("on");
+      showToast("🛠️ Đã hủy thao tác tài nguyên", 800);
     }
   });
 
@@ -4902,29 +4943,31 @@ console.log("🎮 Đang khởi tạo...");
   let _cursorManualTile = false;
   // Tắt tập trung mọi trạng thái thao tác trên bản đồ (đào, gieo, tưới).
   window.cancelFarmModes = function(){
-    GS.digMode=false; GS.plantMode=false; GS.waterMode=false;
+    GS.digMode=false; GS.plantMode=false; GS.waterMode=false; GS.resourceAction=null;
     _targetTile=null; _cursorManualTile=false;
     document.getElementById("btn-dig")?.classList.remove("dig-active");
     document.getElementById("btn-plant")?.classList.remove("plant-active");
+    document.getElementById("btn-chop")?.classList.remove("on");
+    document.getElementById("btn-mine")?.classList.remove("on");
     window.refreshActionCursor?.();
   };
   // Mọi nút hành động khác tự thoát chế độ gieo hạt/đào trước khi chạy lệnh mới.
   if(!window._farmModeGuardInstalled){
     document.addEventListener("click",(ev)=>{
       const actionBtn=ev.target.closest?.("#bottom-actions .bot-btn");
-      if(actionBtn && actionBtn.id!=="btn-plant") window.cancelFarmModes?.();
+      if(actionBtn && !["btn-plant","btn-chop","btn-mine"].includes(actionBtn.id)) window.cancelFarmModes?.();
     },true);
     window._farmModeGuardInstalled=true;
   }
 
   function setTargetTile(pos){
-    if(!pos || (!GS.digMode && !GS.plantMode && !_cursorDragging)){ _targetTile=null; return; }
+    if(!pos || (!GS.digMode && !GS.plantMode && !GS.resourceAction && !_cursorDragging)){ _targetTile=null; return; }
     const tx=Math.floor(pos.x/TILE), ty=Math.floor(pos.y/TILE);
     if(tx<0||tx>=COLS||ty<0||ty>=ROWS){_targetTile=null;return;}
     const ptx=playerObj?Math.floor(playerObj.pos.x/TILE):tx;
     const pty=playerObj?Math.floor(playerObj.pos.y/TILE):ty;
     _targetTile={tx,ty,nearDistance:Math.max(Math.abs(tx-ptx),Math.abs(ty-pty))};
-    if(GS.digMode || GS.plantMode) _cursorManualTile = true;
+    if(GS.digMode || GS.plantMode || GS.resourceAction) _cursorManualTile = true;
     updateFarmActionButton();
   }
 
@@ -4934,19 +4977,27 @@ console.log("🎮 Đang khởi tạo...");
     const tt=getTile(ty,tx,map);
     if(GS.digMode) return [0,1,8,10,13].includes(tt) && !idata.buildings.some(b=>b.tileX===tx&&b.tileY===ty);
     if(GS.plantMode) return tt===14 && !getFarmPlot(tx,ty).planted;
+    if(GS.resourceAction==="wood") return isWoodTile(tt);
+    if(GS.resourceAction==="stone") return isStoneTile(tt);
     return false;
   }
 
   function updateFarmActionButton(){
     const btn=document.getElementById("farm-action-btn");
     if(!btn)return;
-    const active=!!_targetTile&&(GS.digMode||GS.plantMode);
+    const active=!!_targetTile&&(GS.digMode||GS.plantMode||GS.resourceAction);
     btn.style.display=active?"block":"none";
-    if(active){btn.textContent=GS.plantMode?"🌱 Gieo hạt":"🪓 Đào đất";btn.style.background=GS.plantMode?"#2e9d59":"#9a6a28";}
+    if(active){btn.textContent=GS.plantMode?"🌱 Gieo hạt":GS.resourceAction==="wood"?"🪓 Chặt gỗ":GS.resourceAction==="stone"?"⛏️ Đào quặng":"🪓 Đào đất";btn.style.background=GS.plantMode?"#2e9d59":GS.resourceAction?"#6b5a9a":"#9a6a28";}
   }
   function performFarmAction(){
     if(!_targetTile){showToast("👆 Hãy chọn một ô đất trước.",1200);return;}
     const tix=_targetTile.tx,tiy=_targetTile.ty;
+    if(GS.resourceAction){
+      const tt=getTile(tiy,tix,map), expected=GS.resourceAction==="wood"?"axe":"pickaxe";
+      if(equippedToolId()!==expected){showToast(`❌ Hãy trang bị ${expected==="axe"?"rìu":"cuốc"}.`,1400);return;}
+      if((GS.resourceAction==="wood"&&!isWoodTile(tt))||(GS.resourceAction==="stone"&&!isStoneTile(tt))){showToast(GS.resourceAction==="wood"?"🪓 Hãy chọn ô cây/gỗ.":"⛏️ Hãy chọn ô đá/quặng.",1400);return;}
+      gatherResource(tix,tiy,tt);_targetTile=null;_cursorManualTile=false;setNearestActionTile();updateFarmActionButton();return;
+    }
     if(GS.digMode){
       if(!hasInvItem("shovel",1)){showToast("❌ Hết xẻng!",1200);return;}
       if(digToFarm(tix,tiy)){removeInvItem("shovel",1);GS.digMode=false;_targetTile=null;_cursorManualTile=false;document.getElementById("btn-dig")?.classList.remove("dig-active");}
@@ -4972,7 +5023,7 @@ console.log("🎮 Đang khởi tạo...");
   // Trên điện thoại thường không có sự kiện rê chuột, nên tạo sẵn con trỏ
   // ở ô hợp lệ gần nhân vật khi bật Đào/Trồng.
   function setNearestActionTile(){
-    if(!playerObj || (!GS.digMode && !GS.plantMode)) return;
+    if(!playerObj || (!GS.digMode && !GS.plantMode && !GS.resourceAction)) return;
     const ptx=Math.floor(playerObj.pos.x/TILE), pty=Math.floor(playerObj.pos.y/TILE);
     const candidates=[];
     for(let radius=1;radius<=5;radius++){
@@ -4983,7 +5034,9 @@ console.log("🎮 Đang khởi tạo...");
         const occupied=idata.buildings.some(b=>b.tileX===tx&&b.tileY===ty);
         const valid=GS.digMode
           ? [0,1,8,10,13].includes(tt)&&!occupied
-          : tt===14&&!getFarmPlot(tx,ty).planted;
+          : GS.plantMode ? tt===14&&!getFarmPlot(tx,ty).planted
+          : GS.resourceAction==="wood" ? isWoodTile(tt)
+          : GS.resourceAction==="stone" ? isStoneTile(tt) : false;
         if(valid) candidates.push({tx,ty,distance:Math.max(Math.abs(dx),Math.abs(dy)),order:Math.abs(dx)+Math.abs(dy)});
       }
       if(candidates.length) break;
@@ -5872,7 +5925,7 @@ console.log("🎮 Đang khởi tạo...");
       k.camPos(playerObj.pos.x,playerObj.pos.y);
       k.camScale(Math.min(window.innerWidth, window.innerHeight) / (currentVisibleTiles() * TILE));
     }
-    if((GS.digMode || GS.plantMode) && !_cursorManualTile) setNearestActionTile();
+    if((GS.digMode || GS.plantMode || GS.resourceAction) && !_cursorManualTile) setNearestActionTile();
     refreshMinimap();
     updatePalmLifecycle();
 
@@ -6307,9 +6360,9 @@ console.log("🎮 Đang khởi tạo...");
     drawLandscapeDetails(startX, endX, startY, endY);
 
     // Direction cursor: green = valid target, red = invalid target.
-    if(_targetTile && (GS.digMode || GS.plantMode || _cursorDragging)){
+    if(_targetTile && (GS.digMode || GS.plantMode || GS.resourceAction || _cursorDragging)){
       const tx=_targetTile.tx, ty=_targetTile.ty;
-      const valid=(GS.digMode||GS.plantMode)?targetTileIsValid():true;
+      const valid=(GS.digMode||GS.plantMode||GS.resourceAction)?targetTileIsValid():true;
       const c=valid ? k.rgb(70,220,100) : k.rgb(240,70,70);
       const qx=tx*TILE, qy=ty*TILE;
       k.drawRect({pos:k.vec2(qx+2,qy+2),width:TILE-4,height:TILE-4,color:c,opacity:0.22,z:30});
