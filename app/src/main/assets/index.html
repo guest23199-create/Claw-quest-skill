@@ -6875,7 +6875,8 @@ k.scene("arena", ()=>{
   const diceB=k.add([k.rect(100,22),k.pos(W/2-50,bY2-28),k.color(170,115,45),k.z(10),k.area()]);
   const diceLabel=k.add([k.text("🎲 Gieo mục đích",{size:10}),k.pos(W/2,bY2-17),k.anchor("center"),k.color(255,255,255),k.z(11)]);
   diceB.onClick(()=>{
-    if(ago||avic||prepPhase){showToast("⏳ Hết thời gian chuẩn bị rồi hãy gieo xúc xắc!",1200);return;}
+    if(ago||avic){showToast("⏳ Trận đấu đã kết thúc, hãy sang lượt tiếp theo.",1200);return;}
+    if(prepPhase){prepPhase=false;prepTimer=0;showToast("🎲 Bắt đầu giao tranh theo kết quả xúc xắc!",900);}
     const roll=1+Math.floor(Math.random()*6);
     if(roll<=2){showToast("🎲 "+roll+" — Tấn công!",1000);patk(-1);}
     else if(roll===3){showToast("🎲 3 — Phòng thủ!",1000);GS.player.defense+=5;setTimeout(()=>{GS.player.defense=Math.max(1,GS.player.defense-5);},700);}
