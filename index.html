@@ -267,8 +267,8 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
         <button id="fp-turn-right" style="width:52px;height:52px;border-radius:50%;background:rgba(20,20,30,0.7);border:2px solid rgba(255,255,255,0.35);color:#fff;font-size:20px;">▶︎</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:center;">
-        <button id="fp-move-fwd" style="width:60px;height:52px;border-radius:12px;background:rgba(95,224,137,0.25);border:2px solid #5fe089;color:#fff;font-size:18px;">▲</button>
-        <button id="fp-move-back" style="width:60px;height:40px;border-radius:12px;background:rgba(20,20,30,0.6);border:2px solid rgba(255,255,255,0.3);color:#fff;font-size:16px;">▼</button>
+        <button id="fp-move-fwd" style="display:none;width:60px;height:52px;border-radius:12px;background:rgba(95,224,137,0.25);border:2px solid #5fe089;color:#fff;font-size:18px;">▲</button>
+        <button id="fp-move-back" style="display:none;width:60px;height:40px;border-radius:12px;background:rgba(20,20,30,0.6);border:2px solid rgba(255,255,255,0.3);color:#fff;font-size:16px;">▼</button>
       </div>
     </div>
   </div>
@@ -3781,48 +3781,48 @@ console.log("🎮 Đang khởi tạo...");
     const deg = Math.round(((playerFacing*180/Math.PI)+360)%360);
     fpCtx.fillText(deg+"°", W2/2, 16);
   }
-  // Điều khiển xoay/di chuyển riêng cho chế độ Góc Nhìn Thứ Nhất
-  // Dùng window._fpCtl để bền vững qua các lần đổi đảo (scene "game" chạy lại nhiều lần)
+  // Điều khiển quan sát riêng cho chế độ Góc Nhìn Thứ Nhất.
+  // Không để các nút góc nhìn trực tiếp thay đổi tọa độ nhân vật: nhân vật
+  // chỉ di chuyển bằng joystick/phím chính, tránh trạng thái phím bị kẹt.
   if(!window._fpCtl) window._fpCtl = {turnL:false, turnR:false, fwd:false, back:false};
   const fpCtl = window._fpCtl;
+  function resetFPControls(){
+    fpCtl.turnL = fpCtl.turnR = fpCtl.fwd = fpCtl.back = false;
+  }
   function bindHold(id, key){
     const el = document.getElementById(id);
     if(!el) return;
     const on=()=>fpCtl[key]=true, off=()=>fpCtl[key]=false;
     el.addEventListener("touchstart",e=>{e.preventDefault();on();},{passive:false});
     el.addEventListener("touchend",e=>{e.preventDefault();off();},{passive:false});
+    el.addEventListener("touchcancel",off,{passive:true});
     el.addEventListener("mousedown",on); el.addEventListener("mouseup",off); el.addEventListener("mouseleave",off);
+    el.addEventListener("pointerup",off); el.addEventListener("pointercancel",off);
   }
+  resetFPControls();
   if(!window._fpControlsBound){
     window._fpControlsBound = true;
     bindHold("fp-turn-left","turnL"); bindHold("fp-turn-right","turnR");
     bindHold("fp-move-fwd","fwd"); bindHold("fp-move-back","back");
+    window.addEventListener("blur",resetFPControls);
+    window.addEventListener("pagehide",resetFPControls);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden) resetFPControls();});
   }
   function updateFPControls(dt){
     if(!fpMode || !playerObj) return;
     const turnSpeed = 2.2;
     if(fpCtl.turnL) playerFacing -= turnSpeed*dt;
     if(fpCtl.turnR) playerFacing += turnSpeed*dt;
-    if(fpCtl.fwd || fpCtl.back){
-      const dir = fpCtl.fwd ? 1 : -1;
-      const spd = 90;
-      const nx = playerObj.pos.x + Math.cos(playerFacing)*spd*dir*dt;
-      const ny = playerObj.pos.y + Math.sin(playerFacing)*spd*dir*dt;
-      const margin=10;
-      if(!isSolid(getTile(Math.floor(playerObj.pos.y/TILE), Math.floor(nx/TILE), map)))
-        playerObj.pos.x = Math.max(margin, Math.min(WORLD_W-margin, nx));
-      if(!isSolid(getTile(Math.floor(ny/TILE), Math.floor(playerObj.pos.x/TILE), map)))
-        playerObj.pos.y = Math.max(margin, Math.min(WORLD_H-margin, ny));
-      try{ updatePlayerParts(playerObj.pos.x, playerObj.pos.y, true); }catch(e){}
-    }
+    // fwd/back chỉ là legacy UI; không được dùng làm nguồn di chuyển.
     renderFPView();
   }
   window.toggleFPView = function(){
+    resetFPControls();
     fpMode = !fpMode;
     const ov = document.getElementById("fps-overlay");
     if(ov) ov.style.display = fpMode ? "block" : "none";
     setGameHUDVisible(!fpMode);
-    if(fpMode) showToast("👁️ Góc Nhìn Thứ Nhất — dùng nút xoay/tiến để di chuyển",2200);
+    if(fpMode) showToast("👁️ Góc Nhìn Thứ Nhất — chỉ quan sát; dùng joystick để di chuyển",2200);
   };
 
   // ─── ENEMIES ─────────────────────────────────────────────────
@@ -4573,6 +4573,27 @@ console.log("🎮 Đang khởi tạo...");
     joyVec.x = 0; joyVec.y = 0;
     joyBase.classList.remove("active");
   }
+  function stopAllMovementInput(){
+    joyReset();
+    heldDirs.left = heldDirs.right = heldDirs.up = heldDirs.down = false;
+    joyVec.x = joyVec.y = 0;
+    movementInputArmed = false;
+    isMoving = false;
+    moveTarget = null;
+    if(playerObj) playerObj.moving = false;
+    resetFPControls();
+  }
+  // Một touch có thể bị mất khi vuốt khỏi màn hình, chuyển app hoặc khóa máy.
+  // Luôn xóa input để nhân vật không tự trôi sau khi người chơi đã thả tay.
+  if(typeof window._movementSafetyCleanup === "function") window._movementSafetyCleanup();
+  const movementSafetyEvents = ["blur","pagehide","pointerup","pointercancel"];
+  const movementSafetyHandler = () => stopAllMovementInput();
+  movementSafetyEvents.forEach(type=>window.addEventListener(type,movementSafetyHandler,{passive:true}));
+  document.addEventListener("visibilitychange",movementSafetyHandler,{passive:true});
+  window._movementSafetyCleanup = () => {
+    movementSafetyEvents.forEach(type=>window.removeEventListener(type,movementSafetyHandler));
+    document.removeEventListener("visibilitychange",movementSafetyHandler);
+  };
   function joyGetLocalPos(clientX, clientY) {
     const rect = joyBase.getBoundingClientRect();
     return { x: clientX - (rect.left + rect.width / 2), y: clientY - (rect.top + rect.height / 2) };
