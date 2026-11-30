@@ -558,6 +558,7 @@ try {
 // Bản đồ gọn hơn để nhân vật không phải đi quá xa giữa các khu vực.
 const TILE = 64, COLS = 72, ROWS = 48;
 const SEA_UNLOCK_LEVEL = 10;
+const RESOURCE_LAYOUT_VERSION = 2;
 // Camera zoom — số ô hiển thị theo chiều ngắn của màn hình. Số càng nhỏ = camera càng zoom gần nhân vật
 // để bạn quan sát rõ cảnh vật và vị trí xây dựng xung quanh mình hơn.
 const VISIBLE_TILES_LANDSCAPE = 6;
@@ -1049,6 +1050,20 @@ const ISLAND_THEMES = {
   sunken_temple: {sky:[60,100,140],  land:[15,60,80],  water:[10,40,70],  accent:[64,200,180]},
   golden_plains: {sky:[200,180,120], land:[90,80,30],  water:[60,50,15],  accent:[230,210,100]},
 };
+// Mỗi ảnh bản đồ đại diện cho một hệ sinh thái riêng. Các tỉ lệ này quyết định
+// tài nguyên thật được đặt lên ô bản đồ (không chỉ đổi màu nền), nên khai thác
+// ở từng đảo sẽ cho cảm giác và nguồn nguyên liệu khác nhau.
+const ISLAND_RESOURCE_PROFILES = {
+  starter_isle:  {tree:.045,stone:.018,bush:.030,tallGrass:.045,palms:18},
+  ember_isle:    {tree:.018,stone:.055,bush:.012,tallGrass:.020,palms:2},
+  crystal_atoll: {tree:.014,stone:.060,bush:.018,tallGrass:.025,palms:3},
+  stormpeak:    {tree:.022,stone:.065,bush:.010,tallGrass:.018,palms:0},
+  fire_island:  {tree:.010,stone:.030,bush:.040,tallGrass:.050,palms:1},
+  ice_island:   {tree:.008,stone:.070,bush:.022,tallGrass:.030,palms:0},
+  cloud_island: {tree:.060,stone:.025,bush:.040,tallGrass:.055,palms:0},
+  sunken_temple:{tree:.012,stone:.050,bush:.028,tallGrass:.018,palms:0},
+  golden_plains:{tree:.025,stone:.020,bush:.055,tallGrass:.070,palms:0},
+};
 let currentTheme = ISLAND_THEMES.starter_isle;
 function drawIslandBG(id) {
   // Set theme for k.onDraw procedural background (no sprite loading needed)
@@ -1529,11 +1544,12 @@ function scatterResources(map, id, densityMultiplier = 1) {
 
   // Define what to place and how many (based on island size)
   const totalTiles = map.length * map[0].length;
+  const profile = ISLAND_RESOURCE_PROFILES[id] || ISLAND_RESOURCE_PROFILES.starter_isle;
   const resourceDefs = [
-    { type: 4, label: 'tree',     count: Math.floor(totalTiles * 0.04 * densityMultiplier) },  // 4% → trees (giảm)
-    { type: 2, label: 'stone',    count: Math.floor(totalTiles * 0.03 * densityMultiplier) }, // 3% → rocks (giảm)
-    { type: 6, label: 'bush',     count: Math.floor(totalTiles * 0.02 * densityMultiplier) },  // 2% → bushes (giảm)
-    { type: 13, label: 'tallGrass', count: Math.floor(totalTiles * 0.03 * densityMultiplier) }, // 3% → tall grass
+    { type: 4, label: 'tree', count: Math.floor(totalTiles * profile.tree * densityMultiplier) },
+    { type: 2, label: 'stone', count: Math.floor(totalTiles * profile.stone * densityMultiplier) },
+    { type: 6, label: 'bush', count: Math.floor(totalTiles * profile.bush * densityMultiplier) },
+    { type: 13, label: 'tallGrass', count: Math.floor(totalTiles * profile.tallGrass * densityMultiplier) },
   ];
 
   let placed = 0;
@@ -3264,13 +3280,25 @@ console.log("🎮 Đang khởi tạo...");
   const islandId=GS.currentIsland;
   const def=ISLAND_DEFS[islandId];
   const idata=getIslandData(islandId);
+  // Nâng cấp một lần các bản đồ cũ để hồ sơ tài nguyên theo từng ảnh được áp dụng.
+  // Giữ lại các ô ruộng đã gieo trong save, không làm mất tiến trình nông trại.
+  if(idata.map && idata.resourceLayoutVersion!==RESOURCE_LAYOUT_VERSION){
+    const farmKeys=Object.keys(idata.farmPlots||{});
+    idata.map=genIslandMap(islandId);
+    for(const key of farmKeys){
+      const [fx,fy]=key.split(",").map(Number);
+      if(Number.isInteger(fx)&&Number.isInteger(fy)&&fx>=0&&fx<COLS&&fy>=0&&fy<ROWS) idata.map[fy][fx]=14;
+    }
+    idata.resourceLayoutVersion=RESOURCE_LAYOUT_VERSION;
+    console.log(`[${islandId}] Applied resource profile ${RESOURCE_LAYOUT_VERSION}`);
+  }
   // Validate map: if missing or corrupt (1D array, wrong dimensions), regenerate
-  if(!idata.map || !validateAndRepairMap(idata.map, islandId)) idata.map=genIslandMap(islandId);
+  if(!idata.map || !validateAndRepairMap(idata.map, islandId)){idata.map=genIslandMap(islandId);idata.resourceLayoutVersion=RESOURCE_LAYOUT_VERSION;}
   // Force regenerate if map has too many trees (old density bug)
   if(idata.map) {
     let treeCount = 0;
     for(let r = 0; r < ROWS; r++) for(let c = 0; c < COLS; c++) if(getTile(r, c, idata.map) === 4) treeCount++;
-    if(treeCount > 180) { idata.map = genIslandMap(islandId); console.log("Regenerated overcrowded map"); }
+    if(treeCount > 180) { idata.map = genIslandMap(islandId); idata.resourceLayoutVersion=RESOURCE_LAYOUT_VERSION; console.log("Regenerated overcrowded map"); }
   }
   const map=idata.map;
 
