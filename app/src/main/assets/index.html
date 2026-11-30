@@ -6405,30 +6405,28 @@ k.scene("title", ()=>{
   k.add([k.text("Sinh Tồn Trên Đảo",{size:22}),k.pos(W/2,125),k.anchor("center"),k.color(242,199,15)]);
   k.add([k.text("🧑 Hành Trình Khám Phá 7 Hòn Đảo",{size:13}),k.pos(W/2,152),k.anchor("center"),k.color(179,179,204)]);
 
-  // Player character on title (farmer with cowboy hat) — smaller
-  const tcx=W/2-20,tcy=225;
-  k.add([k.rect(18,14),k.pos(tcx-9,tcy+5),k.color(200,50,50),k.outline(2,k.color(30,30,60))]);
-  k.add([k.rect(18,10),k.pos(tcx-9,tcy+17),k.color(50,80,180),k.outline(2,k.color(30,30,60))]);
-  k.add([k.circle(10),k.pos(tcx,tcy-5),k.color(255,220,180),k.outline(2,k.color(30,30,60))]);
-  k.add([k.polygon([k.vec2(tcx-12,tcy-10),k.vec2(tcx+12,tcy-10),k.vec2(tcx,tcy-28)]),k.color(139,90,43),k.outline(2,k.color(100,60,30))]);
-  k.add([k.rect(30,4),k.pos(tcx-15,tcy-10),k.color(139,90,43),k.outline(1,k.color(100,60,30))]);
-  k.add([k.circle(3),k.pos(tcx-5,tcy-7),k.color(255,255,255)]);
-  k.add([k.circle(3),k.pos(tcx+5,tcy-7),k.color(255,255,255)]);
-  k.add([k.circle(1.5),k.pos(tcx-4,tcy-6),k.color(0,0,0)]);
-  k.add([k.circle(1.5),k.pos(tcx+6,tcy-6),k.color(0,0,0)]);
-  k.add([k.circle(2),k.pos(tcx,tcy-3),k.color(255,128,153)]);
-
-  // Pebble (orange cat) next to the player on title
-  const pex=W/2+40,pey=235;
-  k.add([k.circle(15),k.pos(pex,pey+3),k.color(232,161,64),k.outline(2,k.color(153,89,26))]);
-  k.add([k.circle(12),k.pos(pex,pey-3),k.color(232,161,64),k.outline(2,k.color(153,89,26))]);
-  k.add([k.polygon([k.vec2(pex-10,pey-5),k.vec2(pex-4,pey-17),k.vec2(pex,pey-5)]),k.color(199,128,38)]);
-  k.add([k.polygon([k.vec2(pex+10,pey-5),k.vec2(pex+4,pey-17),k.vec2(pex,pey-5)]),k.color(199,128,38)]);
-  k.add([k.circle(3.5),k.pos(pex-5,pey-4),k.color(255,255,255)]);
-  k.add([k.circle(3.5),k.pos(pex+5,pey-4),k.color(255,255,255)]);
-  k.add([k.circle(2),k.pos(pex-4,pey-3),k.color(0,0,0)]);
-  k.add([k.circle(2),k.pos(pex+6,pey-3),k.color(0,0,0)]);
-  k.add([k.text("Pebble 🐱",{size:9}),k.pos(pex,pey+22),k.anchor("center"),k.color(232,161,64)]);
+  // Nhân vật và Pebble trên trang bắt đầu dùng đúng SVG trong thư viện ảnh.
+  // Lớp DOM này chỉ tồn tại trong title scene và được dọn khi chuyển màn.
+  if(typeof window._titleArtCleanup === "function") window._titleArtCleanup();
+  const titleArt=document.createElement("div");
+  titleArt.id="title-art-layer";
+  titleArt.style.cssText="position:absolute;inset:0;z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:8%;padding:22% 18% 0;";
+  const titleArtPanel=document.createElement("div");
+  titleArtPanel.style.cssText="position:absolute;left:18%;right:18%;top:20%;height:20%;border:2px solid rgba(126,200,255,.55);border-radius:18px;background:linear-gradient(180deg,rgba(31,76,104,.72),rgba(10,25,46,.84));box-shadow:inset 0 0 0 2px rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.4);";
+  titleArt.appendChild(titleArtPanel);
+  function addTitleArt(src,alt,extra){
+    const img=document.createElement("img");
+    img.src=src; img.alt=alt;
+    img.style.cssText="position:relative;z-index:1;width:20%;height:18%;object-fit:contain;filter:drop-shadow(0 5px 3px rgba(0,0,0,.55));"+(extra||"");
+    img.onerror=()=>{img.style.display="none";};
+    titleArt.appendChild(img); return img;
+  }
+  addTitleArt("./images/main_character.svg?v=20261130","Nhân vật chính Claw Quest","width:24%;height:22%;");
+  addTitleArt("./images/pebble_explorer.svg?v=20261130","Pebble Explorer","width:20%;height:19%;");
+  document.getElementById("game-wrap")?.appendChild(titleArt);
+  const cleanupTitleArt=()=>{titleArt.remove();if(window._titleArtCleanup===cleanupTitleArt) window._titleArtCleanup=null;};
+  window._titleArtCleanup=cleanupTitleArt;
+  const leaveTitle=(scene)=>{cleanupTitleArt();k.go(scene);};
 
   // ─── 3 MENU BUTTONS ───
   const btnW=260,btnH=38,startY=285,gap=7;
@@ -6455,9 +6453,9 @@ k.scene("title", ()=>{
           document.getElementById("sprite-loader").style.display = "block";
         }
         // Chờ các sprite đã đăng ký tải xong trước khi tạo quái vật.
-        Promise.all(spritePromises).finally(() => setTimeout(() => k.go("game"), 150));
+        Promise.all(spritePromises).finally(() => setTimeout(() => leaveTitle("game"), 150));
       }
-      else k.go(btns[i].scene);
+      else leaveTitle(btns[i].scene);
     });
   }
 
@@ -6470,7 +6468,7 @@ k.scene("title", ()=>{
   }else{
     for(const id of ISLAND_ORDER) getIslandData(id);
   }
-  k.onKeyPress("space",()=>k.go("game"));
+  k.onKeyPress("space",()=>leaveTitle("game"));
 });
 
 // ═══════════════════════════════════════════════════════════════════
