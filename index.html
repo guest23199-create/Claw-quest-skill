@@ -306,7 +306,7 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
       <button class="bot-btn" onclick="window.toggleInv()" title="Kho đồ" aria-label="Kho đồ">📦</button>
     </div>
     <div class="ba-row">
-      <button class="bot-btn" id="btn-autofarm" onclick="window.toggleAutoFarm()" title="Tự động khám phá" aria-label="Tự động khám phá" style="flex:2">🤖</button>
+      <button class="bot-btn" id="btn-autofarm" onclick="window.toggleAutoFarm()" title="Tự động khám phá" aria-label="Tự động khám phá" style="flex:2;display:none">🤖</button>
     </div>
   </div>
   <button id="farm-action-btn" onclick="window.confirmFarmAction && window.confirmFarmAction()">🌱 Gieo hạt</button>
@@ -1055,6 +1055,8 @@ function drawIslandBG(id) {
   currentTheme = ISLAND_THEMES[id] || ISLAND_THEMES.starter_isle;
 }
 // ═══════════════════════════════════════════════════════════════════
+// Bản kiểm tra người dùng: tắt các lệnh tự điều khiển nhân vật, giữ AI quái/Pebble.
+const USER_TEST_MODE = true;
 const GS = {
   // PLAYER — the main controllable character (humanoid with green hat)
   player:{name:"Adventurer",hp:20,maxHp:20,hunger:80,maxĐói:100,level:1,xp:0,attack:2,defense:1,woodBonus:0,stoneBonus:0,
@@ -2827,6 +2829,7 @@ const AUTO_MODE_LABELS = {
 };
 
 function setAutoFarmMode(mode){
+  if(USER_TEST_MODE){showToast("🧪 Bản kiểm tra: chỉ người chơi được điều khiển nhân vật.",1800);return;}
   autoFarmMode=mode; autoFarmEnabled=true; autoFarmState='idle'; autoFarmTarget=null;
   autoFarmPath=[]; autoFarmPathIndex=0; autoFarmCooldown=0; autoFarmNoResourceMsg=false;
   window.cancelFarmModes?.();
@@ -2835,6 +2838,7 @@ function setAutoFarmMode(mode){
 }
 
 window.toggleAutoFarm = function() {
+  if(USER_TEST_MODE){showToast("🧪 Auto đã tắt trong bản kiểm tra người dùng.",1800);return;}
   const items=Object.entries(AUTO_MODE_LABELS).map(([mode,label])=>({
     icon:{gather:'⛏️',explore:'🗺️',attack:'⚔️',guard:'🛡️',dig:'🪓',plant:'🌱',water:'💧',harvest:'🧺'}[mode],
     label, sublabel:mode==='guard'?'Chỉ đánh quái ở gần nhà':mode==='attack'?'Tìm và đánh quái trên đảo':'Tự tìm mục tiêu phù hợp',
