@@ -239,10 +239,6 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
   <button id="quest-btn" onclick="window.openQuestLog()" title="Nhiệm vụ khám phá">📜</button>
   <button id="ui-layout-btn" onclick="window.openLayoutSettings()" title="Cài đặt vị trí giao diện">⚙️</button>
 
-  <!-- ─── Nút vào thẳng Đấu Trường — luôn hiện cố định ở đầu trang, không cần đi tìm nhà trên bản đồ ─── -->
-  <div id="arena-entry-btn" style="position:fixed;top:46px;left:8px;z-index:24;pointer-events:auto;">
-    <button onclick="window.enterArena && window.enterArena()" style="background:linear-gradient(180deg,#7a2020,#4a1010);border:2px solid #ff6b4a;color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.5);white-space:nowrap;">⚔️ Đấu Trường</button>
-  </div>
 
   <!-- ─── Thanh báo đang ở chế độ xây dựng — luôn hiện nút Huỷ để không bị kẹt trên di động ─── -->
   <div id="buildmode-banner" style="position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:25;pointer-events:auto;background:rgba(20,30,10,0.92);border:2px solid #5fe089;border-radius:10px;padding:6px 10px;display:none;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
@@ -308,7 +304,6 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
       <button class="bot-btn" onclick="window.toggleCraft()" title="Chế tạo" aria-label="Chế tạo">✨</button>
       <button class="bot-btn" onclick="window.openPebbleChat()" title="Chat với Pebble" aria-label="Chat với Pebble">💬</button>
       <button class="bot-btn" onclick="window.toggleInv()" title="Kho đồ" aria-label="Kho đồ">📦</button>
-      <button class="bot-btn" onclick="window.openDiceBoard()" title="Bản đồ gieo xúc xắc" aria-label="Bản đồ gieo xúc xắc">🎲</button>
     </div>
     <div class="ba-row">
       <button class="bot-btn" id="btn-autofarm" onclick="window.toggleAutoFarm()" title="Tự động khám phá" aria-label="Tự động khám phá" style="flex:2">🤖</button>
@@ -1687,7 +1682,7 @@ window.closeModals = function(){
 
 // ─── Kéo thả bố cục HUD: lưu vị trí riêng trên thiết bị ───
 const UI_LAYOUT_KEY = "clawquest_ui_layout_v1";
-const UI_LAYOUT_ITEMS = ["bottom-actions","dpad","resources","minimap-wrap","arena-entry-btn"];
+const UI_LAYOUT_ITEMS = ["bottom-actions","dpad","resources","minimap-wrap"];
 let uiLayoutEditMode = false;
 let uiLayoutDrag = null;
 let uiLayoutLoaded = false;
@@ -1812,7 +1807,7 @@ window.addEventListener("resize",()=>{ if(uiLayoutLoaded) { applyUILayout(); sav
 // khi vào các mini-game riêng biệt (Đấu Trường, Vòng Quay May Mắn...) — tránh hiện joystick
 // vô dụng đè lên màn hình chiến đấu theo lượt khiến người chơi tưởng bấm không được.
 function setGameHUDVisible(visible){
-  const ids = ["top-bar","ui-layout-btn","quest-btn","farm-action-btn","build-nearest-btn","island-label","resources","bottom-actions","minimap-wrap","scan-status","dpad","arena-entry-btn"];
+  const ids = ["top-bar","ui-layout-btn","quest-btn","farm-action-btn","build-nearest-btn","island-label","resources","bottom-actions","minimap-wrap","scan-status","dpad"];
   ids.forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.style.display = visible ? "" : "none";
