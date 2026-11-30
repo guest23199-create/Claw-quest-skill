@@ -407,7 +407,19 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
   <div class="modal-sub">Chạm vào 1 Pebble để giao việc</div>
   <button onclick="window.openPebbleChat()" style="width:100%;background:#315b83;border:1px solid #74b9ff;color:#fff;border-radius:5px;padding:7px;font-size:11px;cursor:pointer;margin-bottom:6px;">💬 Chat với 10 Pebble</button>
   <button onclick="window.callPebbleCrew && window.callPebbleCrew()" style="width:100%;background:#2e9d59;border:1px solid #75e6a0;color:#fff;border-radius:5px;padding:7px;font-size:11px;cursor:pointer;margin-bottom:6px;">📣 Gọi tập hợp 10 Pebble đi theo</button>
+  <button onclick="window.openPebbleCards && window.openPebbleCards()" style="width:100%;background:#a76a2e;border:1px solid #e8c766;color:#fff;border-radius:5px;padding:7px;font-size:11px;cursor:pointer;margin-bottom:6px;">🃏 Bộ thẻ Pebble — lật 6 chọn 1</button>
   <div id="pebble-manager-list" style="max-height:60vh;overflow-y:auto;"></div>
+</div></div>
+
+<!-- ─── PEBBLE CARD COLLECTION ─── -->
+<div class="modal-overlay" id="modal-pebble-cards"><div class="modal-box" style="max-width:430px">
+  <span class="modal-close" onclick="window.closePebbleCards()">&times;</span>
+  <h2>🃏 Bộ Thẻ 10 Pebble</h2>
+  <div class="modal-sub">Lật 6 thẻ và chọn 1 thẻ để cộng chỉ số khi Pebble chiến đấu.</div>
+  <div id="pebble-card-status" style="text-align:center;color:#ffe18a;font-size:11px;min-height:18px;margin:5px 0"></div>
+  <div id="pebble-card-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px"></div>
+  <button id="pebble-card-draw" onclick="window.flipPebbleCards()" style="width:100%;margin-top:9px;background:#2e9d59;border:2px solid #75e6a0;color:#fff;border-radius:6px;padding:8px;font-size:11px;cursor:pointer">🎲 Lật 6 thẻ</button>
+  <div id="pebble-owned-cards" style="margin-top:9px;color:#b9d9ff;font-size:10px"></div>
 </div></div>
 
 <!-- ─── UI LAYOUT SETTINGS ─── -->
@@ -1580,6 +1592,7 @@ function loadGame(){
       Object.assign(GS, loaded);
       // Migration: ensure new fields exist in loaded saves
       if(!GS.pebble.trainingBoost) GS.pebble.trainingBoost={atk:0,def:0,hp:0};
+      if(!GS.pebbleCards) GS.pebbleCards={owned:[],boosts:{},pending:[]};
       if(!GS.pebble.defense) GS.pebble.defense=1;if(!GS.pebble.equipment) GS.pebble.equipment={head:null,chest:null,weapon:null,accessory:null};if(!GS.pebble.kills) GS.pebble.kills=0;if(!GS.pebble.skills) GS.pebble.skills={slash:false,pounce:false,screech:false};if(GS.arenaKillBuff===undefined) GS.arenaKillBuff=0;
 	      if(!GS.cows) GS.cows=[];if(!GS.cowPen)GS.cowPen={x1:0,y1:0,x2:0,y2:0};if(!GS.maxCows)GS.maxCows=0;
 	      GS.cows=[]; // Hệ thống bò đã bị gỡ bỏ khỏi game — dọn sạch dữ liệu bò còn sót trong save cũ
@@ -4225,6 +4238,36 @@ console.log("🎮 Đang khởi tạo...");
       div.addEventListener("click", ()=>{ window.closeModals(); openPebbleCrewMenu(pc); });
       L.appendChild(div);
     }
+  };
+
+  function ensurePebbleCards(){
+    if(!GS.pebbleCards) GS.pebbleCards={owned:[],boosts:{},pending:[]};
+    if(!Array.isArray(GS.pebbleCards.owned)) GS.pebbleCards.owned=[];
+    if(!GS.pebbleCards.boosts) GS.pebbleCards.boosts={};
+    if(!Array.isArray(GS.pebbleCards.pending)) GS.pebbleCards.pending=[];
+    return GS.pebbleCards;
+  }
+  function renderPebbleCards(){
+    const state=ensurePebbleCards(),grid=document.getElementById("pebble-card-grid"),owned=document.getElementById("pebble-owned-cards"),draw=document.getElementById("pebble-card-draw"),status=document.getElementById("pebble-card-status");
+    if(!grid)return;
+    grid.innerHTML="";
+    for(const id of state.pending){
+      const role=PEBBLE_ROLES.find(r=>r.id===id);if(!role)continue;
+      const boost=state.boosts[id]||{atk:0,hp:0};
+      const b=document.createElement("button");b.style.cssText="background:linear-gradient(180deg,#416d9b,#1b3458);border:2px solid #f0c060;border-radius:8px;color:#fff;padding:9px 3px;min-height:82px;font-size:10px;cursor:pointer";
+      b.innerHTML=`<div style="font-size:24px">${role.icon}</div><div>${role.name.split(" ")[0]}</div><div>⚔️+2 ❤️+5</div>`;
+      b.onclick=()=>{state.owned=Array.from(new Set(state.owned.concat(id)));state.boosts[id]={atk:(boost.atk||0)+2,hp:(boost.hp||0)+5};state.pending=[];saveGame();showToast("🃏 Đã chọn thẻ "+role.name+"! Pebble được +2 công, +5 máu.",2200);renderPebbleCards();};
+      grid.appendChild(b);
+    }
+    if(status)status.textContent=state.pending.length?"Chọn 1 trong 6 thẻ đang lật":"Nhấn nút để lật 6 thẻ mới";
+    if(draw)draw.disabled=state.pending.length>0;
+    if(owned)owned.textContent="🏆 Đã sưu tập: "+state.owned.length+"/10 — "+state.owned.map(id=>(PEBBLE_ROLES.find(r=>r.id===id)||{}).icon||"?").join(" ");
+  }
+  window.openPebbleCards=function(){window.closeModals();document.getElementById("modal-pebble-cards")?.classList.add("show");renderPebbleCards();};
+  window.closePebbleCards=function(){document.getElementById("modal-pebble-cards")?.classList.remove("show");};
+  window.flipPebbleCards=function(){
+    const state=ensurePebbleCards();if(state.pending.length)return;
+    const pool=[...PEBBLE_ROLES].sort(()=>Math.random()-0.5);state.pending=pool.slice(0,6).map(r=>r.id);renderPebbleCards();
   };
 
   function openPebbleCrewMenu(pc){
@@ -6950,6 +6993,9 @@ k.scene("arena", ()=>{
   const iB=k.add([k.rect(70,22),k.pos(W-80,4),k.color(100,130,200),k.z(10),k.area()]);
   k.add([k.text("🎒 Items",{size:10}),k.pos(W-45,15),k.anchor("center"),k.color(255,255,255),k.z(11)]);
   iB.onClick(()=>{let m="🎒 Đấu Trường\n🪙 Silver: "+(GS.silverCoins||0)+"\n⚔️ +ATK: "+abf.pa+"\n🐱 +ATK: "+abf.pea+"\n❤️ Heal: "+abf.hp+" lần"+"\n⚡ Kill Buff: "+(GS.arenaKillBuff||0);showToast(m,4000);});
+  const cardB=k.add([k.rect(78,22),k.pos(W-260,4),k.color(170,115,45),k.z(10),k.area()]);
+  k.add([k.text("🃏 Thẻ Pebble",{size:9}),k.pos(W-221,15),k.anchor("center"),k.color(255,255,255),k.z(11)]);
+  cardB.onClick(()=>window.openPebbleCards&&window.openPebbleCards());
   const callB=k.add([k.rect(90,22),k.pos(W-176,4),k.color(150,100,200),k.z(10),k.area()]);
   k.add([k.text("📣 Trợ Thủ",{size:10}),k.pos(W-131,15),k.anchor("center"),k.color(255,255,255),k.z(11)]);
   callB.onClick(()=>{
@@ -7156,9 +7202,12 @@ k.scene("arena", ()=>{
   function addSquadMember(role){
     const slotIdx=squad.length;
     const sx=AX+17*AT + slotIdx*AT*0.85;
+    const cardState=GS.pebbleCards||{boosts:{}};
+    const boost=(cardState.boosts&&cardState.boosts[role.id])||{atk:0,hp:0};
+    const boostedHp=role.hp+(boost.hp||0),boostedAtk=role.atk+(boost.atk||0);
     const obj=k.add([k.text(role.icon,{size:AT*0.5}),k.pos(sx,AY+15*AT),k.anchor("center"),k.z(7)]);
-    squad.push({role:role.id,name:role.name,icon:role.icon,hp:role.hp,maxHp:role.hp,atk:role.atk,obj,baseX:sx,baseY:AY+15*AT});
-    showToast(role.icon+" "+role.name+" đã gia nhập trận đấu!",2000);
+    squad.push({role:role.id,name:role.name,icon:role.icon,hp:boostedHp,maxHp:boostedHp,atk:boostedAtk,obj,baseX:sx,baseY:AY+15*AT});
+    showToast(role.icon+" "+role.name+" đã gia nhập trận đấu! 🃏 +"+(boost.atk||0)+" ATK/ +"+(boost.hp||0)+" HP",2000);
     updUI();
   }
   // Hiệu ứng nhún nhẹ lên phía quái (hàng trên) khi tấn công — cho cảm giác 2 bên thực sự đang giao chiến
