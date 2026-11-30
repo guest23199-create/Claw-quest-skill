@@ -5728,15 +5728,15 @@ console.log("🎮 Đang khởi tạo...");
   // Each tile is drawn edge-to-edge with no gaps. Animated waves for water.
   // Edge blending: 1.5px semi-transparent line between different tile types.
   k.onDraw(() => {
-    const cloudIslandBackdrop = GS.currentIsland === "cloud_island";
-    // ─── ISLAND BACKGROUND SPRITE (loaded from CDN/offline assets, fallback to procedural) ───
-    // Cloud Island dùng ảnh đảo bay làm nền chính; các ô tương tác vẫn được vẽ ở phía trên.
-    try { k.drawSprite({ sprite: "bg_" + GS.currentIsland, pos: k.vec2(0, 0), width: WORLD_W, height: WORLD_H, z: -9.5, opacity: cloudIslandBackdrop ? 1 : 0.34 }); }
+    const illustratedIslandBackdrop = ["starter_isle","ember_isle","crystal_atoll","stormpeak","fire_island","ice_island","cloud_island"].includes(GS.currentIsland);
+    // ─── ILLUSTRATED ISLAND BACKGROUND (7 bản đồ 1600x912) ───
+    // Ảnh nền làm cảnh quan chính; các ô tương tác vẫn được vẽ ở phía trên.
+    try { k.drawSprite({ sprite: "bg_" + GS.currentIsland, pos: k.vec2(0, 0), width: WORLD_W, height: WORLD_H, z: -9.5, opacity: illustratedIslandBackdrop ? 1 : 0.34 }); }
     catch(e) { /* sprite not loaded, fall through to procedural */ }
     // ─── PROCEDURAL SCENERY BACKGROUND ──────────────────────
     // Draw sky gradient, water, land features (uses k.onDraw immediate mode)
     // Rendered at z=-9 to z=-6 (above solid color at z=-10, below tiles at z=3)
-    if (currentTheme && !cloudIslandBackdrop) {
+    if (currentTheme && !illustratedIslandBackdrop) {
       const th = currentTheme;
       const idLen = (GS.currentIsland || '').length;
       // Sky gradient (5 horizontal bands)
@@ -5855,9 +5855,9 @@ console.log("🎮 Đang khởi tạo...");
         const py = y * TILE;
         const s = TILE;
 
-        // Với Cloud Island, ảnh nền chịu trách nhiệm cho cỏ, mây, vách đá và đảo bay.
-        // Chỉ giữ các ô có gameplay trực tiếp để không che khuất cảnh quan.
-        if (cloudIslandBackdrop && ![2,4,5,11,14,15,16,17].includes(t)) {
+        // Với 7 bản đồ minh họa, ảnh nền chịu trách nhiệm cho cảnh quan chính.
+        // Chỉ giữ các ô có gameplay trực tiếp để không che khuất hình ảnh bản đồ.
+        if (illustratedIslandBackdrop && ![2,4,5,11,14,15,16,17].includes(t)) {
           const cloudTileColor = (t === 3 || t === 9) ? k.rgb(92, 177, 224) : k.rgb(111, 184, 103);
           k.drawRect({pos:k.vec2(px,py),width:s,height:s,color:cloudTileColor,opacity:0.08,z:3});
           k.drawLine({p1:k.vec2(px,py),p2:k.vec2(px+s,py),width:1,color:k.rgb(225,250,255),opacity:0.12,z:3.1});
