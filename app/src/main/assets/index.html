@@ -4198,6 +4198,8 @@ console.log("🎮 Đang khởi tạo...");
     }
     const ba=idata.buildings.find(b=>b.tileX===tix&&b.tileY===tiy);
     if(ba&&!GS.buildMode){interactWithBuilding(ba);return;}
+    // Lệnh này chỉ xuất hiện sau một thao tác hợp lệ của người chơi/auto đã chọn.
+    movementInputArmed = true;
     moveTarget={x:tix*TILE+TILE/2,y:tiy*TILE+TILE/2};
     isMoving=true;playerObj.moving=true;
   }
@@ -4292,10 +4294,12 @@ console.log("🎮 Đang khởi tạo...");
   // Chặn trạng thái input còn sót từ nút "Khám phá đảo" trong lúc chuyển scene.
   // Nhân vật phải đứng yên khi bản đồ vừa mở; chỉ di chuyển sau khi người chơi điều khiển.
   let movementStartLock = 0.75;
+  let movementInputArmed = false;
   const SPEED = 150; // pixels per second
   const heldDirs = { left:false, right:false, up:false, down:false };
   const joyVec = { x: 0, y: 0 }; // continuous analog vector from virtual joystick (overrides heldDirs when nonzero)
   function setDir(dir, pressed) {
+    if (pressed) movementInputArmed = true;
     heldDirs[dir] = pressed;
     if (pressed && autoFarmEnabled) {
       // Auto-farm pauses during manual movement
@@ -4331,6 +4335,7 @@ console.log("🎮 Đang khởi tạo...");
       return;
     }
     // Continuous analog vector for smooth movement (used instead of boolean dirs when active)
+    movementInputArmed = true;
     joyVec.x = Math.cos(angle) * norm;
     joyVec.y = Math.sin(angle) * norm;
     // Also set boolean dirs for compatibility with auto-farm pause logic etc.
@@ -5270,7 +5275,7 @@ console.log("🎮 Đang khởi tạo...");
     // Continuous movement (keyboard discrete dirs OR analog joystick vector)
     const joyMagnitude = Math.sqrt(joyVec.x * joyVec.x + joyVec.y * joyVec.y);
     const hasDir = heldDirs.left||heldDirs.right||heldDirs.up||heldDirs.down||joyMagnitude > 0;
-    if (movementStartLock > 0) {
+    if (movementStartLock > 0 || !movementInputArmed) {
       movementStartLock = Math.max(0, movementStartLock - k.dt());
       heldDirs.left = heldDirs.right = heldDirs.up = heldDirs.down = false;
       joyVec.x = 0; joyVec.y = 0;
