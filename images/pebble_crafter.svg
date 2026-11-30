@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 320" role="img" aria-labelledby="title desc">
+  <title id="title">Claw Quest — Island Adventurer</title>
+  <desc id="desc">A friendly pixel-inspired island explorer wearing a teal hood, leather gear and a backpack, holding a wooden pickaxe.</desc>
+  <defs>
+    <linearGradient id="hood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#54d6bd"/><stop offset="1" stop-color="#168b83"/></linearGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#bd7642"/><stop offset="1" stop-color="#78452f"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd39b"/><stop offset="1" stop-color="#eaa56f"/></linearGradient>
+  </defs>
+  <!-- Pickaxe behind the explorer -->
+  <g stroke="#49372b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M43 248 103 151" stroke="#805234" stroke-width="13"/>
+    <path d="m75 157 19-30 20 12 23-5 12 12-29 5-15 20-13-8-10 8z" fill="#9cc9ce"/>
+    <path d="m94 127 20 12" fill="none" stroke="#d7f0e9" stroke-width="4"/>
+  </g>
+  <!-- Backpack -->
+  <path d="M162 155q20-9 31 8l7 52q-2 17-17 18l-21-9z" fill="#8c5636" stroke="#49372b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m172 168 19 3 3 17-21-2z" fill="#c68a4d" stroke="#49372b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M178 192h16" stroke="#f2d18a" stroke-width="4" stroke-linecap="round"/>
+  <!-- Legs and boots -->
+  <path d="m91 240-5 41q-1 9 8 10h26q8-2 6-10l-7-43z" fill="#53666a" stroke="#49372b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m130 240 3 41q0 10 9 10h25q9-2 6-11l-12-43z" fill="#53666a" stroke="#49372b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M86 279h39l3 13q0 8-9 9H94q-12-1-11-10zM132 279h42l4 12q0 9-10 10h-25q-11-1-11-10z" fill="#694331" stroke="#49372b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M94 288h25m23 0h25" stroke="#d6a86e" stroke-width="4" stroke-linecap="round"/>
+  <!-- Body tunic -->
+  <path d="M83 153q14-14 40-15h20q25 4 35 21l-6 69q-1 17-16 20h-64q-15-3-16-19l-5-57q0-12 12-19z" fill="url(#leather)" stroke="#49372b" stroke-width="7" stroke-linejoin="round"/>
+  <path d="m115 143 17 20 17-20 12 11-11 24-1 60h-36l2-60-12-24z" fill="#e9c27f" stroke="#49372b" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M111 194h41v10h-41z" fill="#70432f" stroke="#49372b" stroke-width="4"/>
+  <path d="M125 196h13v13h-13z" fill="#e9c27f" stroke="#49372b" stroke-width="3"/>
+  <!-- Left arm -->
+  <path d="M81 164q-13 3-17 17l-10 39q-3 12 7 16 10 3 15-8l15-36z" fill="url(#leather)" stroke="#49372b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m59 224 17 6-5 13q-4 8-12 4-8-4-5-12z" fill="url(#skin)" stroke="#49372b" stroke-width="5"/>
+  <!-- Right arm and hand -->
+  <path d="M171 163q12 4 17 18l11 30q4 12-6 17-10 4-16-7l-16-31z" fill="url(#leather)" stroke="#49372b" stroke-width="6" stroke-linejoin="round"/>
+  <path d="m184 215 17-4 5 13q2 9-7 12-9 3-13-5z" fill="url(#skin)" stroke="#49372b" stroke-width="5"/>
+  <!-- Hood and face -->
+  <path d="M77 91q2-48 51-57 52 4 56 58l-9 50q-7 27-48 30-42-4-49-32z" fill="url(#hood)" stroke="#49372b" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M94 91q3-37 34-40 35 3 39 40l-5 40q-4 22-33 24-29-2-33-24z" fill="url(#skin)" stroke="#49372b" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Hair fringe -->
+  <path d="M96 84q6-29 31-31 22 2 34 22l-5 19q-12-5-21-17-12 15-38 17z" fill="#65402f" stroke="#49372b" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Face -->
+  <path d="M110 109v5m37-5v5" stroke="#49372b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M119 127q11 11 22 0" fill="none" stroke="#a85743" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="103" cy="122" r="5" fill="#e78372" opacity=".65"/><circle cx="156" cy="122" r="5" fill="#e78372" opacity=".65"/>
+  <!-- Hood trim and badge -->
+  <path d="M78 99q-4 38 13 55m92-55q4 35-13 54" fill="none" stroke="#a8f0d7" stroke-width="5" stroke-linecap="round"/>
+  <path d="m128 150 7 7-7 8-7-8z" fill="#f2d27f" stroke="#49372b" stroke-width="3"/>
+  <!-- Belt pouch -->
+  <path d="M151 209h23v25h-23z" fill="#bd854d" stroke="#49372b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M157 216h11" stroke="#f2d27f" stroke-width="3" stroke-linecap="round"/>
+</svg>
