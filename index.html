@@ -32,7 +32,7 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
 }
 /* ─── Layout ─── */
 #game-wrap{position:absolute;top:44px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
-#game-wrap canvas{display:block;image-rendering:pixelated;background:#0a0a1a;max-width:100%;max-height:100%}
+#game-wrap canvas{display:block;image-rendering:pixelated;background:#0a0a1a;max-width:100%;max-height:100%;touch-action:none;user-select:none}
 #ui-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10}
 #ui-overlay>*{pointer-events:auto}
 /* ─── Top Status Bar (pixel-style, ref: HP/Hunger bars with thick borders) ─── */
@@ -519,6 +519,15 @@ window.addEventListener("unhandledrejection", function(e) {
   }
 });
 
+// Khóa hoàn toàn zoom/pan của trình duyệt và canvas. Kéo D-pad chỉ tạo vector
+// di chuyển; không được biến thành pinch-zoom hoặc wheel-zoom camera.
+(function lockGameGestures(){
+  const stopGesture=e=>e.preventDefault();
+  ["gesturestart","gesturechange","gestureend"].forEach(type=>window.addEventListener(type,stopGesture,{passive:false}));
+  window.addEventListener("touchmove",e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
+  window.addEventListener("wheel",e=>{if(e.ctrlKey||e.target.closest?.("#game-wrap"))e.preventDefault();},{passive:false});
+})();
+
 // ─── Module load fallback ───
 // Shows error if module script fails to load within 30 seconds
 (function(){
@@ -571,7 +580,8 @@ function currentVisibleTiles(){ return (window.innerWidth > window.innerHeight) 
 // Camera cố định: không đổi mức zoom theo thao tác kéo/chạm hoặc chuyển hướng màn hình.
 // 12 ô giúp thấy đủ cảnh quan và tài nguyên quanh nhân vật trên điện thoại.
 const FIXED_CAMERA_VISIBLE_TILES = 12;
-function fixedCameraScale(){ return Math.min(window.innerWidth, window.innerHeight) / (FIXED_CAMERA_VISIBLE_TILES * TILE); }
+const FIXED_CAMERA_SCALE = 0.9;
+function fixedCameraScale(){ return FIXED_CAMERA_SCALE; }
 const W = Math.max((document.getElementById('game-wrap').clientWidth || window.innerWidth || 360), 360);
 const H = Math.max((document.getElementById('game-wrap').clientHeight || window.innerHeight || 480), 480);
 // Logical world size (for tile grid placement)
