@@ -6882,7 +6882,9 @@ k.scene("arena", ()=>{
   const AX = (W - AT * AW) / 2, AY = (H - AT * AH) / 2 + 30;
   let cw=1, am=[], ago=false, avic=false, pk=0, ek=0;
   const pendingEncounter=GS.arenaEncounter;
-  const DICE_ONLY_RULE=true;
+  // Xúc xắc là lựa chọn bổ sung; các nút hành động vẫn phải hoạt động trực tiếp.
+  // Trước đây cờ này chặn Đánh/Phòng/Hồi, khiến người chơi tưởng nút bị lỗi.
+  const DICE_ONLY_RULE=false;
   let php=GS.player.hp, pmhp=GS.player.maxHp;
   const MAX_SQUAD=3; // 1 Pebble mặc định + tối đa 2 trợ thủ gọi thêm
   let squad=[]; // {role,name,icon,hp,maxHp,atk,obj,baseX,baseY}
@@ -6999,7 +7001,8 @@ k.scene("arena", ()=>{
       const at=pendingEncounter&&w===1?pendingEncounter.atk:ba+Math.floor(Math.random()*3);
       const df=pendingEncounter&&w===1?pendingEncounter.def:bd;
       let rx,att=0; do{rx=2+Math.floor(Math.random()*(AW-4));att++;}while(usedX.some(x=>Math.abs(x-rx)<2)&&att<20); usedX.push(rx);
-      const px=AX+rx*AT+AT/2, py=AY+AT*0.6; // xuất hiện ở hàng trên cùng, tiến tới hàng ranh giới rồi dừng
+      const enemyRow=1+Math.floor(i/4);
+      const px=AX+rx*AT+AT/2, py=AY+enemyRow*AT+AT/2; // mỗi quái có ô riêng, không chồng hình
       const spd=(9+Math.random()*4+w*1.1)*AT/10; // px/giây tiến quân — tăng theo wave
       const o=k.add([k.rect(AT-8,AT-8),k.pos(px,py),k.anchor("center"),k.color(co[0],co[1],co[2]),k.outline(2,k.rgb(255,255,255)),k.z(5),k.area()]);
       const hb=k.add([k.rect(AT-4,4),k.pos(px-(AT-4)/2,py-AT/2+2),k.color(51,51,51),k.z(6)]);
@@ -7050,7 +7053,9 @@ k.scene("arena", ()=>{
     if(php<=0 && squad.every(s=>s.hp<=0)){ago=true;onDef();return;}
   }
   function patk(idx){
-    if(ago||avic||prepPhase)return;
+    if(ago||avic)return;
+    // Một hành động thủ công bắt đầu trận ngay, không bắt người chơi chờ hết 30 giây.
+    if(prepPhase){prepPhase=false;prepTimer=0;showToast("⚔️ Giao tranh bắt đầu!",900);}
     const al=am.filter(m=>!m.dead);if(!al.length)return;
     if(idx<0||idx>=am.length){
       // Mặc định nhắm vào con quái gần lọt phòng tuyến nhất (nguy hiểm nhất) thay vì con đầu tiên trong danh sách
@@ -7111,11 +7116,11 @@ k.scene("arena", ()=>{
     setTimeout(()=>{avic=false;resetRoundTimer();php=Math.min(pmhp,php+10);for(const s of squad){s.hp=Math.min(s.maxHp,s.hp+10);}GS.player.hp=php;uW.text="Wave "+cw;st.text="⭐".repeat(Math.min(cw,5))+"☆".repeat(Math.max(0,5-Math.min(cw,5)))+"  👹"+(3+cw-1);updUI();spw(cw);},1500);
   }
   function onDef(){ek++;uK.text="🧑"+pk+" - "+ek+"👹";if(ek>=2){stopAutoBattle();showToast("💀 Đối thủ thắng 2 kill! Thua trận!",2000);GS.resources.wood+=3;GS.resources.stone+=2;GS.resources.food+=2;GS.player.hp=Math.floor(GS.player.maxHp*0.5);updateHUD();setTimeout(()=>{k.go("game");},2000);return;}showToast("💀 Mất mạng!👹 "+ek+"/2 kills",1500);php=Math.min(pmhp,php+15);for(const s of squad){s.hp=Math.min(s.maxHp,s.hp+15);}GS.player.hp=php;updUI();resetRoundTimer();ago=false;}
-  fB.onClick(()=>{if(DICE_ONLY_RULE){showToast("🎲 Hãy gieo xúc xắc để xác định hành động.",1200);return;}if(ago||avic)return;resetRoundTimer();patk(-1);});
-  dB.onClick(()=>{if(DICE_ONLY_RULE){showToast("🎲 Hãy gieo xúc xắc để xác định hành động.",1200);return;}if(ago||avic)return;resetRoundTimer();showToast("🛡️ Phòng thủ! Giảm sát thương.",1000);GS.player.defense+=5;setTimeout(()=>{GS.player.defense-=5;},500);});
+  fB.onClick(()=>{if(ago||avic)return;resetRoundTimer();patk(-1);});
+  dB.onClick(()=>{if(ago||avic)return;if(prepPhase){prepPhase=false;prepTimer=0;showToast("🛡️ Giao tranh bắt đầu!",900);}resetRoundTimer();showToast("🛡️ Phòng thủ! Giảm sát thương.",1000);GS.player.defense+=5;setTimeout(()=>{GS.player.defense=Math.max(1,GS.player.defense-5);},500);});
   hB.onClick(()=>{
-    if(DICE_ONLY_RULE){showToast("🎲 Hãy gieo xúc xắc để xác định hành động.",1200);return;}
     if(ago||avic)return;
+    if(prepPhase){prepPhase=false;prepTimer=0;showToast("❤️ Giao tranh bắt đầu!",900);}
     resetRoundTimer();
     if(abf.hp>0){
       abf.hp--;
@@ -7135,12 +7140,15 @@ k.scene("arena", ()=>{
   // Gọi thêm 1 trong 10 Pebble chuyên trách (theo bộ luật gốc) ra tham chiến, tối đa MAX_SQUAD thành viên
   function addSquadMember(role){
     const slotIdx=squad.length;
-    const sx=AX+17*AT + slotIdx*AT*0.85;
+    // Đội hình cố định quanh nhân vật: mỗi Pebble chiếm một ô riêng.
+    const formation=[[8,15],[10,14],[12,15]];
+    const [col,row]=formation[slotIdx]||[10,14];
+    const sx=AX+col*AT+AT/2, sy=AY+row*AT+AT/2;
     const cardState=GS.pebbleCards||{boosts:{}};
     const boost=(cardState.boosts&&cardState.boosts[role.id])||{atk:0,hp:0};
     const boostedHp=role.hp+(boost.hp||0),boostedAtk=role.atk+(boost.atk||0);
-    const obj=k.add([k.text(role.icon,{size:AT*0.5}),k.pos(sx,AY+15*AT),k.anchor("center"),k.z(7)]);
-    squad.push({role:role.id,name:role.name,icon:role.icon,hp:boostedHp,maxHp:boostedHp,atk:boostedAtk,obj,baseX:sx,baseY:AY+15*AT});
+    const obj=k.add([k.text(role.icon,{size:AT*0.5}),k.pos(sx,sy),k.anchor("center"),k.z(7)]);
+    squad.push({role:role.id,name:role.name,icon:role.icon,hp:boostedHp,maxHp:boostedHp,atk:boostedAtk,obj,baseX:sx,baseY:sy});
     showToast(role.icon+" "+role.name+" đã gia nhập trận đấu! 🃏 +"+(boost.atk||0)+" ATK/ +"+(boost.hp||0)+" HP",2000);
     updUI();
   }
