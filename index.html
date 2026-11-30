@@ -158,6 +158,8 @@ button,input{border:none;outline:none;cursor:pointer;font-family:inherit;color:i
 @keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 /* ─── Companion Dialogue ─── */
 #pebble-dialogue{position:fixed;bottom:46px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.9);border:2px solid #e8a140;border-radius:14px;padding:10px 16px;z-index:150;display:none;max-width:340px;width:90%;color:#fff;font-size:13px;text-align:center;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,0.6)}
+.pebble-speech-bubble{position:absolute;z-index:18;display:none;min-width:88px;max-width:150px;padding:4px 7px;background:#fff8dc;color:#26354a;border:2px solid #6d4a2d;border-radius:9px;font-size:9px;line-height:1.25;text-align:center;white-space:normal;box-shadow:2px 3px 0 rgba(0,0,0,.35);pointer-events:none;transform:translate(-50%,-100%);image-rendering:auto}
+.pebble-speech-bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:#fff8dc;border-right:2px solid #6d4a2d;border-bottom:2px solid #6d4a2d;transform:translateX(-50%) rotate(45deg)}
 /* ─── Map List ─── */
 .map-island{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:6px 10px;margin:3px 0;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all 0.15s}
 .map-island:active{transform:scale(0.98)}
@@ -733,6 +735,19 @@ const PEBBLE_ROLES = [
   {id:"scout",      name:"Scout (Trinh Sát Nhanh)", icon:"🏃", atk:3, hp:16, color:[153,102,255], job:"explore"},
   {id:"gatherer",   name:"Gatherer (Thu Lượm)",   icon:"🧺", atk:1, hp:15, color:[68,170,255], job:"mine_stone"},
 ];
+// Ý thức riêng của từng Pebble: tính cách, mối quan tâm và cách phản hồi khi trò chuyện.
+const PEBBLE_PERSONAS = {
+  explorer:{mood:"tò mò", topics:["dấu chân lạ","con đường mới","hòn đảo phía xa"], lines:["Tôi vừa thấy một lối đi chưa ai khám phá.","Có dấu chân lạ ở phía trước, đi cùng tôi không?"], replies:["Tôi sẽ ghi nhớ vị trí này.","Đừng lo, tôi sẽ đi trước dò đường."]},
+  miner:{mood:"tập trung", topics:["mạch quặng","đá sáng","hang nhỏ"], lines:["Nghe dưới đất có tiếng đá vọng lại.","Mạch quặng này có vẻ rất giàu!"], replies:["Tôi sẽ đánh dấu chỗ này để quay lại.","Cứ để việc đào quặng cho tôi."]},
+  lumberjack:{mood:"điềm tĩnh", topics:["cây lớn","gỗ khô","khu rừng"], lines:["Cây phía bắc đủ lớn để lấy nhiều gỗ.","Tôi nghe rừng cây xào xạc, chắc sắp có nguyên liệu."], replies:["Tôi sẽ chỉ chặt những cây đã trưởng thành.","Gỗ sẽ được gom về kho an toàn."]},
+  builder:{mood:"sáng tạo", topics:["ngôi nhà","cây cầu","bố cục căn cứ"], lines:["Tôi nghĩ nên đặt một căn nhà gần kho.","Nếu có đủ gỗ, tôi có thể dựng một cây cầu nhỏ."], replies:["Tôi sẽ đo lại khoảng trống trước khi xây.","Một căn cứ gọn gàng sẽ giúp cả đội sống sót."]},
+  crafter:{mood:"ham học hỏi", topics:["công cụ","bàn chế tạo","vật liệu"], lines:["Tôi muốn thử một công thức chế tạo mới.","Cuốc tốt sẽ giúp cả đội làm việc nhanh hơn."], replies:["Tôi sẽ thử nghiệm nhưng không lãng phí nguyên liệu.","Đưa tôi gỗ và đá, tôi sẽ lo phần còn lại."]},
+  farmer:{mood:"lạc quan", topics:["hạt giống","đất nâu","vụ mùa"], lines:["Ô đất nâu này rất hợp để gieo hạt.","Tôi tin vụ mùa tới sẽ đủ thức ăn cho mọi người."], replies:["Tôi sẽ tưới cây đúng lúc.","Hạt giống cần kiên nhẫn, giống như chúng ta vậy."]},
+  cook:{mood:"ấm áp", topics:["bữa ăn","trái cây","lửa trại"], lines:["Mọi người nhớ ăn trước khi đi xa nhé.","Tôi ngửi thấy mùi trái cây chín gần đây."], replies:["Không ai trong đội phải đi phiêu lưu với cái bụng đói.","Tôi sẽ để dành một phần cho người bị thương."]},
+  defender:{mood:"cảnh giác", topics:["quái vật","phòng thủ","đường về"], lines:["Có tiếng động sau bụi cây, mọi người cẩn thận.","Tôi sẽ canh chừng trong lúc cả đội làm việc."], replies:["Khi có quái vật, hãy đứng sau tôi.","Tôi không rời vị trí cho đến khi mọi người an toàn."]},
+  scout:{mood:"năng động", topics:["tín hiệu","kẻ địch","đường tắt"], lines:["Tôi thấy một đường tắt qua bãi cỏ.","Có gì đó chuyển động ở mép bản đồ!"], replies:["Tôi sẽ chạy một vòng rồi quay lại báo tin.","Nếu thấy cờ của tôi, nghĩa là đường đó an toàn."]},
+  gatherer:{mood:"thân thiện", topics:["tài nguyên","kho đồ","đồng đội"], lines:["Tôi tìm thấy vài vật liệu dùng được.","Mọi người cần gì cứ nói, tôi sẽ đi nhặt giúp."], replies:["Tôi sẽ mang tất cả về kho, không để thất lạc.","Chia sẻ tài nguyên thì cả đội sẽ mạnh hơn."]}
+};
 const ISLAND_CONNECTIONS = {
   starter_isle:["ember_isle","crystal_atoll"],
   ember_isle:["starter_isle","stormpeak","fire_island","sunken_temple"],
@@ -4266,6 +4281,8 @@ console.log("🎮 Đang khởi tạo...");
   // Theo bộ luật gốc (SKILL.md): mỗi Pebble có vai trò riêng (Miner/Builder/Explorer...),
   // tự động khai thác/lang thang/khám phá quanh căn cứ, có thể chạm để giao việc.
   const pebbleCrew = [];
+  let pebbleTalkCooldown = 3.5;
+  let pebbleTalkSession = null;
   function positionPebbleOverlay(el,pos,size){
     if(!el||el.style.display==="none") return;
     const cv=document.querySelector("#game-wrap canvas"),wrap=document.getElementById("game-wrap");
@@ -4276,9 +4293,48 @@ console.log("🎮 Đang khởi tạo...");
     const px=size*cs*(cr.width/W);
     el.style.left=`${sxp}px`;el.style.top=`${syp}px`;el.style.width=`${px}px`;el.style.height=`${px}px`;
   }
+  function positionPebbleBubble(el,pos){
+    if(!el||el.style.display==="none") return;
+    const cv=document.querySelector("#game-wrap canvas"),wrap=document.getElementById("game-wrap");
+    if(!cv||!wrap) return;
+    const cr=cv.getBoundingClientRect(),wr=wrap.getBoundingClientRect(),cs=(k.camScale()?.x||1),cp=k.camPos();
+    const sxp=cr.left-wr.left+cr.width/2+(pos.x-cp.x)*cs*(cr.width/W);
+    const syp=cr.top-wr.top+cr.height/2+(pos.y-cp.y)*cs*(cr.height/H);
+    el.style.left=`${sxp}px`;el.style.top=`${syp}px`;
+  }
+  function showPebbleSpeech(pc,text){
+    if(!pc||!pc.bubble) return;
+    pc.bubble.textContent=`${pc.role.icon} ${pc.role.name.split(" ")[0]}: ${text}`;
+    pc.bubble.style.display="block";
+    pc.bubbleUntil=performance.now()+3300;
+    pc.memory.push({text,time:Date.now()});
+    pc.memory=pc.memory.slice(-8);
+  }
+  function beginPebbleConversation(){
+    const alive=pebbleCrew.filter(pc=>pc.hp>0);
+    if(alive.length<2) return false;
+    let a=null,b=null;
+    for(let tries=0;tries<12&&!a;tries++){
+      const candidate=alive[Math.floor(Math.random()*alive.length)];
+      const nearby=alive.filter(pc=>pc!==candidate&&Math.hypot(pc.body.pos.x-candidate.body.pos.x,pc.body.pos.y-candidate.body.pos.y)<260);
+      if(nearby.length){a=candidate;b=nearby[Math.floor(Math.random()*nearby.length)];}
+    }
+    if(!a){a=alive[Math.floor(Math.random()*alive.length)];b=alive.find(pc=>pc!==a);}
+    if(!a||!b) return false;
+    const pa=PEBBLE_PERSONAS[a.role.id]||PEBBLE_PERSONAS.explorer;
+    const pb=PEBBLE_PERSONAS[b.role.id]||PEBBLE_PERSONAS.explorer;
+    const line=pa.lines[Math.floor(Math.random()*pa.lines.length)];
+    showPebbleSpeech(a,line);
+    pebbleTalkSession={a,b,reply:pb.replies[Math.floor(Math.random()*pb.replies.length)],nextAt:performance.now()+1450};
+    a.talks++; b.talks++;
+    a.lastTopic=pa.topics[Math.floor(Math.random()*pa.topics.length)];
+    b.lastTopic=a.lastTopic;
+    return true;
+  }
   function spawnPebbleCrew(){
     for(let i=0;i<PEBBLE_ROLES.length;i++){
       const role = PEBBLE_ROLES[i];
+      const persona = PEBBLE_PERSONAS[role.id]||PEBBLE_PERSONAS.explorer;
       const angle = (i / PEBBLE_ROLES.length) * Math.PI * 2;
       const dist = 55 + Math.random()*35;
       const px = playerObj.pos.x + Math.cos(angle)*dist;
@@ -4301,8 +4357,14 @@ console.log("🎮 Đang khởi tạo...");
         document.getElementById("game-wrap")?.appendChild(avatar);
         avatar.onerror=()=>{avatar.style.display="none";body.opacity=1;iconLabel.opacity=1;};
       }
+      const bubble=document.createElement("div");
+      bubble.className="pebble-speech-bubble";
+      bubble.setAttribute("aria-live","polite");
+      bubble.style.display="none";
+      document.getElementById("game-wrap")?.appendChild(bubble);
       const pc = {
-        role, body, iconLabel, avatar,
+        role, body, iconLabel, avatar, bubble, personality:persona,
+        mood:persona.mood, talks:0, lastTopic:"", memory:[], bubbleUntil:0,
         followIndex:i,
         homeX: px, homeY: py,
         mode: (role.job==="mine_wood"||role.job==="mine_stone") ? "mine" : (role.job==="explore" ? "explore" : "wander"),
@@ -4334,7 +4396,7 @@ console.log("🎮 Đang khởi tạo...");
       div.style.cursor = "pointer";
       const hpPct = Math.round((pc.hp/pc.maxHp)*100);
       div.innerHTML = `<span class="mc-name">${pc.role.icon} ${pc.role.name}</span>
-        <span class="mc-info">${PEBBLE_MODE_LABEL[pc.mode]||pc.mode} · ❤️${hpPct}%</span>`;
+        <span class="mc-info">${PEBBLE_MODE_LABEL[pc.mode]||pc.mode} · 🧠${pc.mood} · ❤️${hpPct}%</span>`;
       div.addEventListener("click", ()=>{ window.closeModals(); openPebbleCrewMenu(pc); });
       L.appendChild(div);
     }
@@ -4385,8 +4447,9 @@ console.log("🎮 Đang khởi tạo...");
   }
 
   function updatePebbleCrew(dt){
+    const now=performance.now();
     for(const pc of pebbleCrew){
-      if(pc.hp<=0) continue;
+      if(pc.hp<=0){if(pc.bubble)pc.bubble.style.display="none";continue;}
       if(pc.mode === "follow"){
         const angle=(pc.followIndex/Math.max(1,pebbleCrew.length))*Math.PI*2 + Math.PI/10;
         const radius=48 + Math.floor(pc.followIndex/5)*24;
@@ -4450,6 +4513,17 @@ console.log("🎮 Đang khởi tạo...");
       }
       pc.iconLabel.pos = pc.body.pos;
       if(pc.avatar) positionPebbleOverlay(pc.avatar,pc.body.pos,46);
+      if(pc.bubble){
+        if(pc.bubbleUntil && now>pc.bubbleUntil) pc.bubble.style.display="none";
+        if(pc.bubble.style.display!=="none") positionPebbleBubble(pc.bubble,{x:pc.body.pos.x,y:pc.body.pos.y-28});
+      }
+    }
+    if(pebbleTalkSession && now>=pebbleTalkSession.nextAt){
+      if(pebbleTalkSession.b.hp>0) showPebbleSpeech(pebbleTalkSession.b,pebbleTalkSession.reply);
+      pebbleTalkSession=null; pebbleTalkCooldown=4+Math.random()*4;
+    } else if(!pebbleTalkSession){
+      pebbleTalkCooldown-=dt;
+      if(pebbleTalkCooldown<=0){if(!beginPebbleConversation()) pebbleTalkCooldown=3;}
     }
   }
 
