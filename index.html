@@ -1107,8 +1107,8 @@ function drawIslandBG(id) {
   currentTheme = ISLAND_THEMES[id] || ISLAND_THEMES.starter_isle;
 }
 // ═══════════════════════════════════════════════════════════════════
-// Bản kiểm tra người dùng: tắt các lệnh tự điều khiển nhân vật, giữ AI quái/Pebble.
-const USER_TEST_MODE = true;
+// Bản kiểm tra người dùng: vẫn cho phép bật Auto thủ công để kiểm thử đầy đủ.
+const USER_TEST_MODE = false;
 const GS = {
   // PLAYER — the main controllable character (humanoid with green hat)
   player:{name:"Adventurer",hp:20,maxHp:20,hunger:80,maxĐói:100,level:1,xp:0,attack:2,defense:1,woodBonus:0,stoneBonus:0,
@@ -2911,7 +2911,6 @@ const AUTO_MODE_LABELS = {
 };
 
 function setAutoFarmMode(mode){
-  if(USER_TEST_MODE){showToast("🧪 Bản kiểm tra: chỉ người chơi được điều khiển nhân vật.",1800);return;}
   autoFarmMode=mode; autoFarmEnabled=true; autoFarmState='idle'; autoFarmTarget=null; autoAdventureTask=null;
   autoFarmPath=[]; autoFarmPathIndex=0; autoFarmCooldown=0; autoFarmNoResourceMsg=false;
   window.cancelFarmModes?.();
@@ -2920,7 +2919,6 @@ function setAutoFarmMode(mode){
 }
 
 window.toggleAutoFarm = function() {
-  if(USER_TEST_MODE){showToast("🧪 Auto đã tắt trong bản kiểm tra người dùng.",1800);return;}
   if(!autoFarmEnabled){setAutoFarmMode('adventure');return;}
   const items=Object.entries(AUTO_MODE_LABELS).map(([mode,label])=>({
     icon:{gather:'⛏️',explore:'🗺️',attack:'⚔️',guard:'🛡️',dig:'🪓',plant:'🌱',water:'💧',harvest:'🧺',adventure:'🧭'}[mode],
