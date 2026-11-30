@@ -6838,6 +6838,7 @@ k.scene("arena", ()=>{
   const AX = (W - AT * AW) / 2, AY = (H - AT * AH) / 2 + 30;
   let cw=1, am=[], ago=false, avic=false, pk=0, ek=0;
   const pendingEncounter=GS.arenaEncounter;
+  const DICE_ONLY_RULE=true;
   let php=GS.player.hp, pmhp=GS.player.maxHp;
   const MAX_SQUAD=3; // 1 Pebble mặc định + tối đa 2 trợ thủ gọi thêm
   let squad=[]; // {role,name,icon,hp,maxHp,atk,obj,baseX,baseY}
@@ -6871,6 +6872,7 @@ k.scene("arena", ()=>{
   const ROUND_TIME = 6;
   let roundTimer = ROUND_TIME;
   const uTimer=k.add([k.text("⏳ "+ROUND_TIME+"s",{size:12}),k.pos(W/2,40),k.anchor("center"),k.color(150,200,255),k.z(10)]);
+  const uRule=k.add([k.text(pendingEncounter?"👾 Sinh vật vừa bắt — 🎲 gieo để quyết định hành động":"🎲 Luật đấu trường: mỗi lượt phải gieo xúc xắc",{size:9}),k.pos(W/2,AY-8),k.anchor("center"),k.color(255,225,138),k.z(10)]);
   function resetRoundTimer(){ roundTimer = ROUND_TIME; }
   const uHP=k.add([k.text("🧑 HP: "+php+"/"+pmhp,{size:11}),k.pos(10,2),k.color(46,204,113),k.z(10)]);
   const uPH=k.add([k.text("🐾 Trợ Thủ: --/--",{size:11}),k.pos(10,16),k.color(232,161,64),k.z(10)]);
@@ -6905,12 +6907,14 @@ k.scene("arena", ()=>{
   const bY2=bY-32;
   const aB=k.add([k.rect(150,24),k.pos(W/2-75,bY2),k.color(90,90,110),k.z(10),k.area()]);
   const aBLabel=k.add([k.text("🔥 Auto Đánh: TẮT",{size:11}),k.pos(W/2,bY2+12),k.anchor("center"),k.color(255,255,255),k.z(11)]);
+  if(DICE_ONLY_RULE){aB.opacity=0;aBLabel.opacity=0;}
   function stopAutoBattle(){
     autoBattle=false;
     if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
     aB.color=k.rgb(90,90,110); aBLabel.text="🔥 Auto Đánh: TẮT";
   }
   function startAutoBattle(){
+    if(DICE_ONLY_RULE){showToast("🎲 Luật mới: phải gieo xúc xắc, không tự đánh.",1500);return;}
     autoBattle=true;
     aB.color=k.rgb(230,160,40); aBLabel.text="🔥 Auto Đánh: BẬT";
     if(autoTimer) clearInterval(autoTimer);
@@ -7063,9 +7067,10 @@ k.scene("arena", ()=>{
     setTimeout(()=>{avic=false;resetRoundTimer();php=Math.min(pmhp,php+10);for(const s of squad){s.hp=Math.min(s.maxHp,s.hp+10);}GS.player.hp=php;uW.text="Wave "+cw;st.text="⭐".repeat(Math.min(cw,5))+"☆".repeat(Math.max(0,5-Math.min(cw,5)))+"  👹"+(3+cw-1);updUI();spw(cw);},1500);
   }
   function onDef(){ek++;uK.text="🧑"+pk+" - "+ek+"👹";if(ek>=2){stopAutoBattle();showToast("💀 Đối thủ thắng 2 kill! Thua trận!",2000);GS.resources.wood+=3;GS.resources.stone+=2;GS.resources.food+=2;GS.player.hp=Math.floor(GS.player.maxHp*0.5);updateHUD();setTimeout(()=>{k.go("game");},2000);return;}showToast("💀 Mất mạng!👹 "+ek+"/2 kills",1500);php=Math.min(pmhp,php+15);for(const s of squad){s.hp=Math.min(s.maxHp,s.hp+15);}GS.player.hp=php;updUI();resetRoundTimer();ago=false;}
-  fB.onClick(()=>{if(ago||avic)return;resetRoundTimer();patk(-1);});
-  dB.onClick(()=>{if(ago||avic)return;resetRoundTimer();showToast("🛡️ Phòng thủ! Giảm sát thương.",1000);GS.player.defense+=5;setTimeout(()=>{GS.player.defense-=5;},500);});
+  fB.onClick(()=>{if(DICE_ONLY_RULE){showToast("🎲 Hãy gieo xúc xắc để xác định hành động.",1200);return;}if(ago||avic)return;resetRoundTimer();patk(-1);});
+  dB.onClick(()=>{if(DICE_ONLY_RULE){showToast("🎲 Hãy gieo xúc xắc để xác định hành động.",1200);return;}if(ago||avic)return;resetRoundTimer();showToast("🛡️ Phòng thủ! Giảm sát thương.",1000);GS.player.defense+=5;setTimeout(()=>{GS.player.defense-=5;},500);});
   hB.onClick(()=>{
+    if(DICE_ONLY_RULE){showToast("🎲 Hãy gieo xúc xắc để xác định hành động.",1200);return;}
     if(ago||avic)return;
     resetRoundTimer();
     if(abf.hp>0){
@@ -7149,7 +7154,7 @@ k.scene("arena", ()=>{
     roundTimer -= k.dt();
     if(roundTimer<=0){
       resetRoundTimer();
-      patk(-1); // Hết giờ mà chưa thao tác — trận đấu vẫn tự tiến triển
+      showToast("🎲 Đến lượt của bạn — hãy gieo xúc xắc.",1000);
     }
     uTimer.text = "⏳ "+Math.ceil(Math.max(0,roundTimer))+"s";
     uTimer.color = roundTimer<2 ? k.rgb(230,80,80) : k.rgb(150,200,255);
