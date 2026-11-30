@@ -748,6 +748,8 @@ const PEBBLE_PERSONAS = {
   scout:{mood:"năng động", topics:["tín hiệu","kẻ địch","đường tắt"], lines:["Tôi thấy một đường tắt qua bãi cỏ.","Có gì đó chuyển động ở mép bản đồ!"], replies:["Tôi sẽ chạy một vòng rồi quay lại báo tin.","Nếu thấy cờ của tôi, nghĩa là đường đó an toàn."]},
   gatherer:{mood:"thân thiện", topics:["tài nguyên","kho đồ","đồng đội"], lines:["Tôi tìm thấy vài vật liệu dùng được.","Mọi người cần gì cứ nói, tôi sẽ đi nhặt giúp."], replies:["Tôi sẽ mang tất cả về kho, không để thất lạc.","Chia sẻ tài nguyên thì cả đội sẽ mạnh hơn."]}
 };
+// Mỗi Pebble được dùng cùng nhóm quyền sinh tồn với nhân vật chính.
+const PEBBLE_PERMISSIONS = {move:true,gather:true,combat:true,plant:true,harvest:true,build:true,craft:true,chat:true};
 const ISLAND_CONNECTIONS = {
   starter_isle:["ember_isle","crystal_atoll"],
   ember_isle:["starter_isle","stormpeak","fire_island","sunken_temple"],
@@ -4376,7 +4378,7 @@ console.log("🎮 Đang khởi tạo...");
         mode: (role.job==="mine_wood"||role.job==="mine_stone") ? "mine" : (role.job==="explore" ? "explore" : "wander"),
         targetX: null, targetY: null, _targetTile:null,
         gatherCooldown: Math.random()*2, stateTimer: 0,
-        hp: role.hp, maxHp: role.hp,
+        hp: role.hp, maxHp: role.hp, permissions:{...PEBBLE_PERMISSIONS}, _farmTask:null, actionCooldown:0,
       };
       pebbleCrew.push(pc);
     }
@@ -4390,7 +4392,7 @@ console.log("🎮 Đang khởi tạo...");
     showToast(`📣 Đã gọi ${alive.length}/10 Pebble tập hợp đi theo bạn!`,1800);
   };
 
-  const PEBBLE_MODE_LABEL = {wander:"🌾 Tự do lang thang", mine:"⛏️ Đang khai thác", explore:"🗺️ Đang khám phá", stay:"📍 Đứng yên", follow:"📣 Đang đi theo đội"};
+  const PEBBLE_MODE_LABEL = {wander:"🌾 Tự do lang thang", mine:"⛏️ Đang khai thác", explore:"🗺️ Đang khám phá", combat:"⚔️ Đang chiến đấu", farm:"🌱 Đang chăm ruộng", stay:"📍 Đứng yên", follow:"📣 Đang đi theo đội"};
   window.openPebbleManager = function(){
     window.closeModals();
     document.getElementById("modal-pebble-manager").classList.add("show");
@@ -4402,7 +4404,7 @@ console.log("🎮 Đang khởi tạo...");
       div.style.cursor = "pointer";
       const hpPct = Math.round((pc.hp/pc.maxHp)*100);
       div.innerHTML = `<span class="mc-name">${pc.role.icon} ${pc.role.name}</span>
-        <span class="mc-info">${PEBBLE_MODE_LABEL[pc.mode]||pc.mode} · 🧠${pc.mood} · ❤️${hpPct}%</span>`;
+        <span class="mc-info">${PEBBLE_MODE_LABEL[pc.mode]||pc.mode} · 🧠${pc.mood} · ❤️${hpPct}% · ✅Toàn quyền</span>`;
       div.addEventListener("click", ()=>{ window.closeModals(); openPebbleCrewMenu(pc); });
       L.appendChild(div);
     }
@@ -4448,6 +4450,12 @@ console.log("🎮 Đang khởi tạo...");
     const items = [
       {icon:"📣", label:"Gọi riêng Pebble này", sublabel:"Đi theo bạn", enabled:true,
         action(){callSpecificPebble(pc);}},
+      {icon:"⚔️", label:"Cho phép tự chiến đấu", sublabel:"Tự tìm và đánh quái gần đó", enabled:true,
+        action(){window.closeQuickPopup();pc.mode="combat";pc.targetX=null;showToast(pc.role.icon+" "+pc.role.name+": Được phép chiến đấu",1500);}},
+      {icon:"🌱", label:"Cho phép chăm ruộng", sublabel:"Tự gieo và thu hoạch khi có thể", enabled:true,
+        action(){window.closeQuickPopup();pc.mode="farm";pc.targetX=null;showToast(pc.role.icon+" "+pc.role.name+": Được phép chăm ruộng",1500);}},
+      {icon:"🏗️", label:"Quyền xây/chế tạo", sublabel:"Pebble được dùng quyền xây và chế tạo", enabled:true,
+        action(){window.closeQuickPopup();showToast("✅ "+pc.role.name+" đã được cấp quyền xây dựng và chế tạo",1800);}},
       {icon:"🌾", label:"Tự do lang thang", sublabel:"Đi loanh quanh gần bạn", enabled:true,
         action(){window.closeQuickPopup();pc.mode="wander";pc.targetX=null;showToast(pc.role.icon+" "+pc.role.name+": Tự do lang thang",1500);}},
       {icon:"⛏️", label:"Tự động khai thác", sublabel:"Tự tìm gỗ/đá gần đó để đào", enabled:true,
@@ -4458,6 +4466,32 @@ console.log("🎮 Đang khởi tạo...");
         action(){window.closeQuickPopup();pc.mode="stay";pc.targetX=null;showToast(pc.role.icon+" "+pc.role.name+": Đứng yên",1500);}},
     ];
     openQuickPopup(pc.role.icon+" "+pc.role.name, items, null);
+  }
+
+  function updatePebbleCombat(pc,dt){
+    let target=null,best=Infinity;
+    for(const e of enemyObjs){if(!e||e.dead||(e.exists&&!e.exists()))continue;const d=e.pos.dist(pc.body.pos);if(d<best&&d<TILE*7){best=d;target=e;}}
+    if(!target){pc.mode="follow";return;}
+    if(best>TILE*1.2){const dx=target.pos.x-pc.body.pos.x,dy=target.pos.y-pc.body.pos.y,d=Math.hypot(dx,dy);if(d>2){pc.body.pos.x+=(dx/d)*52*dt;pc.body.pos.y+=(dy/d)*52*dt;}return;}
+    pc.actionCooldown-=dt;if(pc.actionCooldown>0)return;pc.actionCooldown=.9;
+    const dmg=Math.max(1,pc.role.atk+Math.floor(Math.random()*3));target.hp-=dmg;showFloating(target.pos.x,target.pos.y-20,`-${dmg}`,[255,120,80]);spawnParticles(target.pos.x,target.pos.y,2,[255,77,26]);
+    if(target.hp<=0){target.dead=true;const dr=target.eTy.drops||{};GS.resources.wood+=(dr.wood||0);GS.resources.stone+=(dr.stone||0);GS.resources.food+=(dr.food||0);GS.resources.gold+=(dr.gold||0);GS.player.xp+=target.eTy.xp||0;try{k.destroy(target._hpBg);k.destroy(target._hpFill);k.destroy(target._creatureSprite);k.destroy(target);}catch(e){}const ix=enemyObjs.indexOf(target);if(ix>=0)enemyObjs.splice(ix,1);showToast(`⚔️ ${pc.role.name} đã hạ ${target.eTy.name}!`,1000);updateHUD();}
+    else pc.hp=Math.max(1,pc.hp-(target.eTy.dmg||1));
+  }
+
+  function updatePebbleFarm(pc,dt){
+    const mapData=getIslandData(GS.currentIsland).map;
+    if(!pc._farmTask){
+      const sx=Math.floor(pc.body.pos.x/TILE),sy=Math.floor(pc.body.pos.y/TILE);let best=null,bestD=999;
+      for(let y=Math.max(1,sy-7);y<=Math.min(ROWS-2,sy+7);y++)for(let x=Math.max(1,sx-7);x<=Math.min(COLS-2,sx+7);x++){
+        if(getTile(y,x,mapData)!==14)continue;const fp=getFarmPlot(x,y),stage=fp.planted?computeCropStage(fp):-1;let action=stage>=3?"harvest":(!fp.planted&&[GS.activeSeedType,"seed_orange","seed_melon","seed_veggie","seed"].some(id=>id&&hasInvItem(id,1))?"plant":null);if(!action)continue;const d=Math.abs(x-sx)+Math.abs(y-sy);if(d<bestD){bestD=d;best={x,y,action};}}
+      if(best){pc._farmTask=best;pc.targetX=best.x*TILE+TILE/2;pc.targetY=best.y*TILE+TILE/2;}else{pc.mode="follow";return;}
+    }
+    const dx=pc.targetX-pc.body.pos.x,dy=pc.targetY-pc.body.pos.y,d=Math.hypot(dx,dy);if(d>8){pc.body.pos.x+=(dx/d)*38*dt;pc.body.pos.y+=(dy/d)*38*dt;return;}
+    const t=pc._farmTask,fp=getFarmPlot(t.x,t.y);
+    if(t.action==="plant"){const seedId=[GS.activeSeedType,"seed_orange","seed_melon","seed_veggie","seed"].find(id=>id&&hasInvItem(id,1));if(seedId){removeInvItem(seedId,1);const si=ITEMS[seedId]||{};fp.planted=true;fp.seedType=seedId;fp.crop=si.cropIcon||"🌾";fp.cropSprite=si.cropSprite||"crop_sprout";fp.growTime=si.growTime||45;fp.plantedAt=Date.now();fp.watered=false;fp.stage=0;showToast(`🌱 ${pc.role.name} đã gieo hạt`,1000);}}
+    else if(t.action==="harvest"){GS.resources.food+=(1+Math.floor(Math.random()*3));fp.planted=false;fp.crop=null;fp.stage=-1;fp.watered=false;showToast(`🧺 ${pc.role.name} đã thu hoạch`,1000);}
+    renderCropVisuals();updateHUD();pc._farmTask=null;pc.targetX=null;pc.targetY=null;pc.actionCooldown=1.5;
   }
 
   function updatePebbleCrew(dt){
@@ -4473,6 +4507,10 @@ console.log("🎮 Đang khởi tạo...");
         if(d>5){pc.body.pos.x+=(dx/d)*78*dt;pc.body.pos.y+=(dy/d)*78*dt;}
       } else if(pc.mode === "stay"){
         // đứng yên, không làm gì
+      } else if(pc.mode === "combat"){
+        updatePebbleCombat(pc,dt);
+      } else if(pc.mode === "farm"){
+        updatePebbleFarm(pc,dt);
       } else if(pc.mode === "mine"){
         if(pc.gatherCooldown > 0){
           pc.gatherCooldown -= dt;
