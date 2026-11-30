@@ -553,6 +553,34 @@ function isStoneTile(t){ return STONE_TILE_TYPES.includes(t); }
 function isGatherableTile(t){ return isWoodTile(t) || isStoneTile(t) || t===6; }
 const SOLID = {3:1,4:1,5:1,9:1,11:1,12:1,17:1};
 function isSolid(t){return SOLID[t]===1;}
+const ILLUSTRATED_ISLANDS = new Set(["starter_isle","ember_isle","crystal_atoll","stormpeak","fire_island","ice_island","cloud_island"]);
+const ILLUSTRATED_LAND_BOUNDS = {
+  starter_isle:[0.34,0.35], ember_isle:[0.35,0.34], crystal_atoll:[0.36,0.35],
+  stormpeak:[0.35,0.36], fire_island:[0.35,0.34], ice_island:[0.36,0.36], cloud_island:[0.42,0.39]
+};
+// Ảnh nền minh họa có biển bao quanh đảo; giới hạn này giữ nhân vật trên phần đảo nhìn thấy.
+function isIllustratedLandTile(tx,ty){
+  const islandId = typeof GS !== "undefined" ? GS.currentIsland : "starter_isle";
+  if(!ILLUSTRATED_ISLANDS.has(islandId)) return true;
+  if(tx<0||tx>=COLS||ty<0||ty>=ROWS) return false;
+  const cx=Math.floor(COLS/2), cy=Math.floor(ROWS/2);
+  // Giữ lối đi tới bến ở mép dưới bản đồ.
+  if(Math.abs(tx-cx)<=2 && ty>=ROWS-5) return true;
+  const bounds=ILLUSTRATED_LAND_BOUNDS[islandId]||[0.35,0.35];
+  const nx=((tx+0.5)/COLS-0.5)/bounds[0];
+  const ny=((ty+0.5)/ROWS-0.5)/bounds[1];
+  return nx*nx+ny*ny<=1;
+}
+function isPlayerWalkableTile(tx,ty,tileMap){
+  if(tx<1||tx>=COLS-1||ty<1||ty>=ROWS-1) return false;
+  const tile=getTile(ty,tx,tileMap);
+  return !isSolid(tile) && isIllustratedLandTile(tx,ty);
+}
+function isPlayerWalkablePosition(px,py,tileMap){
+  const r=TILE*0.30;
+  const samples=[[0,0],[-r,-r],[r,-r],[-r,r],[r,r]];
+  return samples.every(([ox,oy])=>isPlayerWalkableTile(Math.floor((px+ox)/TILE),Math.floor((py+oy)/TILE),tileMap));
+}
 function isSeaUnlocked(){return (GS.player?.level||1)>=SEA_UNLOCK_LEVEL;}
 const GATHER = {2:"stone",4:"wood",6:"food",8:"food",13:"food"};
 function canGather(t){return GATHER[t]!==undefined;}
@@ -2800,8 +2828,8 @@ function bfsPath(sx, sy, ex, ey) {
       if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
       if (visited[ny][nx]) continue;
       const tile = getTile(ny, nx, map);
-      // Solid tiles: water, tree, mountain, deep_water, dense_forest, cliff
-      if (isSolid(tile)) continue;
+      // Solid tiles and the sea outside an illustrated island are not walkable.
+      if (!isPlayerWalkableTile(nx,ny,map)) continue;
       visited[ny][nx] = true;
       parent[ny][nx] = { tx, ty };
       queue.push({ tx: nx, ty: ny });
@@ -4193,8 +4221,8 @@ console.log("🎮 Đang khởi tạo...");
       const conn=ISLAND_CONNECTIONS[islandId]||[];
       openTravelModal(conn);return;
     }
-    if(isSolid(getTile(tiy, tix, map))){
-      showToast("❌ Can't walk there!",800);return;
+    if(!isPlayerWalkableTile(tix,tiy,map)){
+      showToast("🌊 Không thể đi ra biển hoặc ra ngoài đảo!",1000);return;
     }
     const ba=idata.buildings.find(b=>b.tileX===tix&&b.tileY===tiy);
     if(ba&&!GS.buildMode){interactWithBuilding(ba);return;}
@@ -5303,14 +5331,14 @@ console.log("🎮 Đang khởi tạo...");
         const tryX = playerObj.pos.x + dx;
         const tix = Math.floor(tryX / TILE);
         const tiyX = Math.floor(playerObj.pos.y / TILE);
-        if (tix >= 0 && tix < COLS && !isSolid(getTile(tiyX, tix, map)))
-          playerObj.pos.x = Math.max(margin, Math.min(WORLD_W - margin, tryX));
+        if (isPlayerWalkablePosition(tryX, playerObj.pos.y, map))
+          playerObj.pos.x = Math.max(TILE + margin, Math.min(WORLD_W - TILE - margin, tryX));
         // Check Y movement independently
         const tryY = playerObj.pos.y + dy;
         const tiy = Math.floor(tryY / TILE);
         const tixY = Math.floor(playerObj.pos.x / TILE);
-        if (tiy >= 0 && tiy < ROWS && !isSolid(getTile(tiy, tixY, map)))
-          playerObj.pos.y = Math.max(margin, Math.min(WORLD_H - margin, tryY));
+        if (isPlayerWalkablePosition(playerObj.pos.x, tryY, map))
+          playerObj.pos.y = Math.max(TILE + margin, Math.min(WORLD_H - TILE - margin, tryY));
         updatePlayerParts(playerObj.pos.x, playerObj.pos.y, true);
       }
     } else if(isMoving&&moveTarget&&playerObj){
