@@ -2919,6 +2919,7 @@ function setAutoFarmMode(mode){
 
 window.toggleAutoFarm = function() {
   if(USER_TEST_MODE){showToast("🧪 Auto đã tắt trong bản kiểm tra người dùng.",1800);return;}
+  if(!autoFarmEnabled){setAutoFarmMode('adventure');return;}
   const items=Object.entries(AUTO_MODE_LABELS).map(([mode,label])=>({
     icon:{gather:'⛏️',explore:'🗺️',attack:'⚔️',guard:'🛡️',dig:'🪓',plant:'🌱',water:'💧',harvest:'🧺',adventure:'🧭'}[mode],
     label, sublabel:mode==='adventure'?'Tự khám phá, chiến đấu, thu thập và chăm ruộng':mode==='guard'?'Chỉ đánh quái ở gần nhà':mode==='attack'?'Tìm và đánh quái trên đảo':'Tự tìm mục tiêu phù hợp',
@@ -4355,7 +4356,10 @@ console.log("🎮 Đang khởi tạo...");
       if(pebbleAssetName){
         body.opacity=0; iconLabel.opacity=0;
         avatar=document.createElement("img"); avatar.src=`images/${pebbleAssetName}?v=20261130`; avatar.alt=`Pebble ${role.name}`;
-        avatar.style.cssText="position:absolute;display:block;pointer-events:none;z-index:5;width:1px;height:1px;transform:translate(-50%,-50%);";
+        avatar.style.cssText="position:absolute;display:block;pointer-events:auto;z-index:19;width:1px;height:1px;transform:translate(-50%,-50%);touch-action:none;";
+        let dragStart=null;
+        avatar.addEventListener("pointerdown",e=>{dragStart={x:e.clientX,y:e.clientY};avatar.setPointerCapture?.(e.pointerId);e.preventDefault();});
+        avatar.addEventListener("pointerup",e=>{if(!dragStart)return;const moved=Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>18;dragStart=null;e.preventDefault();if(moved)callSpecificPebble(pc);else openPebbleCrewMenu(pc);});
         document.getElementById("game-wrap")?.appendChild(avatar);
         avatar.onerror=()=>{avatar.style.display="none";body.opacity=1;iconLabel.opacity=1;};
       }
@@ -4434,8 +4438,16 @@ console.log("🎮 Đang khởi tạo...");
     const pool=[...PEBBLE_ROLES].sort(()=>Math.random()-0.5);state.pending=pool.slice(0,6).map(r=>r.id);renderPebbleCards();
   };
 
+  function callSpecificPebble(pc){
+    if(!pc||pc.hp<=0){showToast("⚠️ Pebble này không thể đi theo lúc này",1300);return;}
+    pc.mode="follow"; pc.followIndex=pebbleCrew.indexOf(pc); pc.targetX=null; pc.targetY=null; pc.stateTimer=0;
+    window.closeQuickPopup?.();
+    showToast(`📣 Đã gọi riêng ${pc.role.icon} ${pc.role.name} đi theo bạn`,1600);
+  }
   function openPebbleCrewMenu(pc){
     const items = [
+      {icon:"📣", label:"Gọi riêng Pebble này", sublabel:"Đi theo bạn", enabled:true,
+        action(){callSpecificPebble(pc);}},
       {icon:"🌾", label:"Tự do lang thang", sublabel:"Đi loanh quanh gần bạn", enabled:true,
         action(){window.closeQuickPopup();pc.mode="wander";pc.targetX=null;showToast(pc.role.icon+" "+pc.role.name+": Tự do lang thang",1500);}},
       {icon:"⛏️", label:"Tự động khai thác", sublabel:"Tự tìm gỗ/đá gần đó để đào", enabled:true,
