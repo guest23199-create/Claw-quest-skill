@@ -4132,7 +4132,7 @@ console.log("🎮 Đang khởi tạo...");
       ]);
       const iconLabel = k.add([k.text(role.icon,{size:11}),k.pos(px,py),k.anchor("center"),k.z(9)]);
       let avatar=null;
-      if(role.id==="explorer"||role.id==="miner"||role.id==="lumberjack"){
+      if(role.id==="explorer"||role.id==="miner"||role.id==="lumberjack"||role.id==="builder"){
         body.opacity=0; iconLabel.opacity=0;
         avatar=document.createElement("img"); avatar.src=`images/pebble_${role.id}.svg?v=20261130`; avatar.alt=`Pebble ${role.name}`;
         avatar.style.cssText="position:absolute;display:block;pointer-events:none;z-index:5;width:1px;height:1px;transform:translate(-50%,-50%);";
