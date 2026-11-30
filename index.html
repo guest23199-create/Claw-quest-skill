@@ -569,10 +569,11 @@ try {
 // SECTION 1: CONSTANTS
 // ═══════════════════════════════════════════════════════════════════
 // Bản đồ gọn hơn để nhân vật không phải đi quá xa giữa các khu vực.
-const TILE = 64, COLS = 72, ROWS = 48;
+// Thế giới gọn hơn: giảm cả diện tích đất lẫn vùng biển bao quanh.
+const TILE = 64, COLS = 56, ROWS = 36;
 const SEA_UNLOCK_LEVEL = 10;
 const RESOURCE_LAYOUT_VERSION = 2;
-const MAP_SHAPE_VERSION = 2;
+const MAP_SHAPE_VERSION = 3;
 // Camera zoom — số ô hiển thị theo chiều ngắn của màn hình. Số càng nhỏ = camera càng zoom gần nhân vật
 // để bạn quan sát rõ cảnh vật và vị trí xây dựng xung quanh mình hơn.
 const VISIBLE_TILES_LANDSCAPE = 6;
